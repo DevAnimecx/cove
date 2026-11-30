@@ -67,7 +67,7 @@
     "prettier-plugin-svelte": "^3.5.2",
     "svelte": "^5.19.0",
     "tailwindcss": "^4.3.3",
-    "terser": "^5.51.2",
+    "terser": "^5.51.4",
     "typescript": "^5.7.2",
     "vite": "^6.0.7"
   }
