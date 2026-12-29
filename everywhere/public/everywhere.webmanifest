@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "Cove Everywhere",
+  "short_name": "Cove",
+  "description": "A calm, local-first companion for reading, quick capture, and notes. Works offline; your data stays on this device.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "categories": ["productivity", "books", "news"],
+  "icons": [
+    {
+      "src": "icons/icon192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
