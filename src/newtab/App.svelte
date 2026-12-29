@@ -1,22 +1,15 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { CURATED_WALLPAPERS } from '../lib/defaults';
+  import { t } from '../lib/i18n';
   import { cove } from '../lib/state.svelte';
-  import CommandPalette from './components/CommandPalette.svelte';
-  import CoveNewsModal from './components/CoveNewsModal.svelte';
-  import DiscoverFeed from './components/DiscoverFeed.svelte';
-  import EditModeBar from './components/EditModeBar.svelte';
   import FocusStage from './components/FocusStage.svelte';
   import HeroStage from './components/HeroStage.svelte';
   import Logo from './components/Logo.svelte';
   import QuickLinks from './components/QuickLinks.svelte';
   import SearchBar from './components/SearchBar.svelte';
-  import SettingsStudio from './components/SettingsStudio.svelte';
   import SideDock from './components/SideDock.svelte';
-  import SmartEngineModal from './components/SmartEngineModal.svelte';
   import SmartPulseBar from './components/SmartPulseBar.svelte';
-  import SoundMixerPopover from './components/SoundMixerPopover.svelte';
-  import TabSessionsModal from './components/TabSessionsModal.svelte';
   import TopBar from './components/TopBar.svelte';
   import WallpaperDock from './components/WallpaperDock.svelte';
   import WidgetGrid from './components/WidgetGrid.svelte';
@@ -77,6 +70,38 @@
     return name ? `Ready for ${weekday}, ${name}?` : `Calm ${weekday}. Your space is ready.`;
   });
 
+  const stillwaterClock = $derived.by(() => {
+    const d = cove.now;
+    const mins = String(d.getMinutes()).padStart(2, '0');
+    if (cove.settings.clock24h) {
+      return { main: `${String(d.getHours()).padStart(2, '0')}:${mins}`, meridiem: '' };
+    }
+    const h12 = d.getHours() % 12 || 12;
+    return {
+      main: `${String(h12).padStart(2, '0')}:${mins}`,
+      meridiem: d.getHours() >= 12 ? 'PM' : 'AM'
+    };
+  });
+
+  const stillwaterDate = $derived(
+    cove.now.toLocaleDateString(cove.settings.language === 'en' ? 'en-US' : cove.settings.language, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long'
+    })
+  );
+
+  const stillwaterGreeting = $derived.by(() => {
+    const hr = cove.now.getHours();
+    const lang = cove.settings.language;
+    let base = t(lang, 'goodEvening');
+    if (hr >= 5 && hr < 12) base = t(lang, 'goodMorning');
+    else if (hr >= 12 && hr < 17) base = t(lang, 'goodAfternoon');
+    else if (hr >= 22 || hr < 5) base = t(lang, 'quietNight');
+    const name = cove.settings.userName?.trim();
+    return name ? `${base.replace(/\.$/, '')}, ${name}.` : base;
+  });
+
   function isEditableTarget(el: EventTarget | null): boolean {
     if (!(el instanceof HTMLElement)) return false;
     const tag = el.tagName;
@@ -121,6 +146,22 @@
     }
 
     if (e.key === 'Escape') {
+      if (cove.onboardingOpen) {
+        void cove.dismissOnboarding();
+        return;
+      }
+      if (cove.focusReviewOpen) {
+        cove.focusReviewOpen = false;
+        return;
+      }
+      if (cove.libraryOpen) {
+        cove.libraryOpen = false;
+        return;
+      }
+      if (cove.mindModalOpen) {
+        cove.mindModalOpen = false;
+        return;
+      }
       if (cove.activeDiscoverStory) {
         cove.closeCoveNews();
         return;
@@ -129,12 +170,28 @@
         cove.activeReaderItem = null;
         return;
       }
+      if (cove.captureModalOpen) {
+        cove.captureModalOpen = false;
+        return;
+      }
+      if (cove.sidekickOpen) {
+        cove.sidekickOpen = false;
+        return;
+      }
       if (cove.smartModalOpen) {
         cove.smartModalOpen = false;
         return;
       }
+      if (cove.sessionsModalOpen) {
+        cove.sessionsModalOpen = false;
+        return;
+      }
       if (cove.settingsOpen) {
         cove.settingsOpen = false;
+        return;
+      }
+      if (cove.wallpaperPickerOpen) {
+        cove.wallpaperPickerOpen = false;
         return;
       }
       if (cove.soundMixerOpen) {
@@ -153,8 +210,15 @@
 
     if (
       isEditableTarget(e.target) ||
+      cove.onboardingOpen ||
       cove.commandPaletteOpen ||
+      cove.captureModalOpen ||
+      cove.sidekickOpen ||
+      cove.focusReviewOpen ||
+      cove.libraryOpen ||
+      cove.mindModalOpen ||
       cove.smartModalOpen ||
+      cove.sessionsModalOpen ||
       cove.settingsOpen ||
       cove.soundMixerOpen ||
       cove.activeDiscoverStory !== null ||
@@ -166,7 +230,11 @@
 
     if (e.key === '/') {
       e.preventDefault();
-      if (cove.settings.layoutMode === 'dashboard' || cove.settings.layoutMode === 'ambient') {
+      if (
+        cove.settings.layoutMode === 'dashboard' ||
+        cove.settings.layoutMode === 'ambient' ||
+        cove.settings.layoutMode === 'stillwater'
+      ) {
         searchBarRef?.focusInput();
       } else {
         cove.commandInitialQuery = '';
@@ -175,12 +243,27 @@
     } else if (e.key === ',') {
       e.preventDefault();
       cove.openSettings('general');
+    } else if (e.key.toLowerCase() === 'c' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      cove.captureModalOpen = true;
+    } else if (e.key.toLowerCase() === 's' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      cove.sidekickOpen = true;
     } else if (e.key.toLowerCase() === 'm') {
       e.preventDefault();
       cove.soundMixerOpen = !cove.soundMixerOpen;
     } else if (e.key.toLowerCase() === 'd') {
       e.preventDefault();
       cove.setLayoutMode(cove.settings.layoutMode === 'discover' ? 'dashboard' : 'discover');
+    } else if (
+      e.key.toLowerCase() === 'r' &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      cove.settings.rooms.length > 1
+    ) {
+      e.preventDefault();
+      void cove.cycleRoom(1);
     } else if (e.key === '1') {
       cove.setLayoutMode('dashboard');
     } else if (e.key === '2') {
@@ -189,13 +272,15 @@
       cove.setLayoutMode('focus');
     } else if (e.key === '4') {
       cove.setLayoutMode('blank');
+    } else if (e.key === '5') {
+      cove.setLayoutMode('stillwater');
     }
   }
 </script>
 
 <svelte:window onkeydown={handleGlobalKeydown} />
 
-<div class="cove-viewport">
+<div class="cove-viewport" class:mode-stillwater={cove.settings.layoutMode === 'stillwater'}>
   <!-- Website Signature Volumetric Cloud-Orb Sky OR 4K Scenic Layer -->
   {#if isCloudBackdrop}
     <div class="cloud-sky-canvas" aria-hidden="true">
@@ -222,6 +307,7 @@
   <!-- Stage 1: Spatial Bento New Tab (Clean Dark Sanctuary — Discover is its own Full Page!) -->
   {#if cove.settings.layoutMode === 'dashboard'}
     <main class="stage-bento">
+      <h1 class="sr-only">Cove dashboard</h1>
       <div class="first-fold-sanctuary">
         <HeroStage />
         <div class="search-pad">
@@ -258,13 +344,66 @@
 
   <!-- Stage 1B: Cove Discover — Side-Navigation Workspace Section (Framed, Not Full-Screen) -->
   {:else if cove.settings.layoutMode === 'discover'}
-    <main class="stage-bento stage-discover-section">
-      <DiscoverFeed />
+    {#await import('./components/DiscoverFeed.svelte')}
+      <main class="stage-bento stage-discover-section">
+        <p class="stage-loading" role="status">Opening The Edition…</p>
+      </main>
+    {:then mod}
+      {@const DiscoverFeed = mod.default}
+      <main class="stage-bento stage-discover-section">
+        <h1 class="sr-only">Cove Discover</h1>
+        <DiscoverFeed />
+      </main>
+    {/await}
+
+  <!-- Stage 1C: Stillwater — Calm Home with Reduced Chrome -->
+  {:else if cove.settings.layoutMode === 'stillwater'}
+    <main class="stage-stillwater">
+      <h1 class="sr-only">Cove Stillwater home</h1>
+      <div class="sw-centerpiece">
+        <p class="sw-room-line">
+          <span class="sw-room-dot" aria-hidden="true"></span>
+          <span>{cove.activeRoom.name} · {t(cove.settings.language, 'stillwater')}</span>
+        </p>
+        <p class="sw-greeting">{stillwaterGreeting}</p>
+        <div class="sw-clock">
+          <span class="sw-time">{stillwaterClock.main}</span>
+          {#if stillwaterClock.meridiem}
+            <span class="sw-meridiem">{stillwaterClock.meridiem}</span>
+          {/if}
+        </div>
+        <p class="sw-date">{stillwaterDate}</p>
+        <div class="sw-search">
+          <SearchBar bind:this={searchBarRef} />
+        </div>
+        <div class="sw-room-rail" role="group" aria-label="Switch Room">
+          {#each cove.settings.rooms as room (room.id)}
+            <button
+              type="button"
+              class="sw-room-chip"
+              class:active={room.id === cove.settings.activeRoomId}
+              aria-pressed={room.id === cove.settings.activeRoomId}
+              onclick={() => cove.switchRoom(room.id)}
+            >
+              {room.name}
+            </button>
+          {/each}
+          <button
+            type="button"
+            class="sw-room-chip ghost"
+            onclick={() => cove.openSettings('rooms')}
+            aria-label="Manage Rooms"
+          >
+            {t(cove.settings.language, 'rooms')}…
+          </button>
+        </div>
+      </div>
     </main>
 
   <!-- Stage 2: Ambient Home -->
   {:else if cove.settings.layoutMode === 'ambient' || cove.settings.layoutMode === 'minimal'}
     <main class="stage-ambient">
+      <h1 class="sr-only">Cove ambient home</h1>
       <div class="ambient-centerpiece">
         <p class="ambient-greeting">{ambientPrompt}</p>
         <div
@@ -291,22 +430,113 @@
 
   <!-- Stage 4: Pure 4K Stillness -->
   {:else}
-    <main class="stage-stillness" aria-label="Stillness stage"></main>
+    <main class="stage-stillness" aria-label="Stillness stage">
+      <h1 class="sr-only">Stillness</h1>
+    </main>
   {/if}
 
   <!-- Floating Interactive Bento Widget Dock (when Edit Mode is on) -->
-  <EditModeBar />
+  {#if cove.editGridMode && cove.settings.layoutMode === 'dashboard'}
+    {#await import('./components/EditModeBar.svelte') then mod}
+      {@const EditModeBar = mod.default}
+      <EditModeBar />
+    {/await}
+  {/if}
 
-  <!-- Floating Bottom Micro-Pills + 4K Wallpaper & Atmosphere Gallery -->
+  <!-- Floating Bottom Micro-Pills -->
   <WallpaperDock />
 
-  <!-- Modals & Full-Page Studios -->
-  <CommandPalette />
-  <SmartEngineModal />
-  <SoundMixerPopover />
-  <CoveNewsModal />
-  <SettingsStudio />
-  <TabSessionsModal />
+  <!-- Lazy-loaded modals, Studio Gallery & full-page studios: never part of the initial shell -->
+  {#if cove.wallpaperPickerOpen}
+    {#await import('./components/StudioGallery.svelte') then mod}
+      {@const StudioGallery = mod.default}
+      <StudioGallery />
+    {/await}
+  {/if}
+
+  {#if cove.commandPaletteOpen}
+    {#await import('./components/CommandPalette.svelte') then mod}
+      {@const CommandPalette = mod.default}
+      <CommandPalette />
+    {/await}
+  {/if}
+
+  {#if cove.captureModalOpen}
+    {#await import('./components/QuickCaptureModal.svelte') then mod}
+      {@const QuickCaptureModal = mod.default}
+      <QuickCaptureModal />
+    {/await}
+  {/if}
+
+  {#if cove.sidekickOpen}
+    {#await import('./components/SidekickPanel.svelte') then mod}
+      {@const SidekickPanel = mod.default}
+      <SidekickPanel />
+    {/await}
+  {/if}
+
+  {#if cove.focusReviewOpen}
+    {#await import('./components/FocusReviewModal.svelte') then mod}
+      {@const FocusReviewModal = mod.default}
+      <FocusReviewModal />
+    {/await}
+  {/if}
+
+  {#if cove.libraryOpen}
+    {#await import('./components/LibraryModal.svelte') then mod}
+      {@const LibraryModal = mod.default}
+      <LibraryModal />
+    {/await}
+  {/if}
+
+  {#if cove.mindModalOpen}
+    {#await import('./components/MindModal.svelte') then mod}
+      {@const MindModal = mod.default}
+      <MindModal />
+    {/await}
+  {/if}
+
+  {#if cove.onboardingOpen}
+    {#await import('./components/OnboardingModal.svelte') then mod}
+      {@const OnboardingModal = mod.default}
+      <OnboardingModal />
+    {/await}
+  {/if}
+
+  {#if cove.smartModalOpen}
+    {#await import('./components/SmartEngineModal.svelte') then mod}
+      {@const SmartEngineModal = mod.default}
+      <SmartEngineModal />
+    {/await}
+  {/if}
+
+  {#if cove.soundMixerOpen}
+    {#await import('./components/SoundMixerPopover.svelte') then mod}
+      {@const SoundMixerPopover = mod.default}
+      <SoundMixerPopover />
+    {/await}
+  {/if}
+
+  {#if cove.activeDiscoverStory}
+    {#await import('./components/CoveNewsModal.svelte') then mod}
+      {@const CoveNewsModal = mod.default}
+      <CoveNewsModal />
+    {/await}
+  {/if}
+
+  {#if cove.settingsOpen}
+    {#await import('./components/SettingsStudio.svelte') then mod}
+      {@const SettingsStudio = mod.default}
+      <SettingsStudio />
+    {/await}
+  {/if}
+
+  {#if cove.sessionsModalOpen}
+    {#await import('./components/TabSessionsModal.svelte') then mod}
+      {@const TabSessionsModal = mod.default}
+      <TabSessionsModal />
+    {/await}
+  {/if}
 
   <!-- Calm Focus Site-Blocker Overlay -->
   {#if cove.blockedPreviewDomain}
@@ -430,6 +660,13 @@
     );
   }
 
+  .stage-loading {
+    margin: auto;
+    padding: 80px 24px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
   .bg-canvas {
     position: fixed;
     inset: 0;
@@ -460,6 +697,7 @@
 
   .stage-bento,
   .stage-ambient,
+  .stage-stillwater,
   .stage-stillness {
     position: relative;
     z-index: 15;
@@ -467,6 +705,133 @@
     display: flex;
     flex-direction: column;
     animation: coveStageIn 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Stillwater trims the surrounding chrome so the home surface breathes. */
+  .mode-stillwater :global(.floating-corners),
+  .mode-stillwater :global(.bottom-micro-bar) {
+    display: none;
+  }
+
+  .stage-stillwater {
+    align-items: center;
+    justify-content: center;
+    padding: 56px var(--stage-pad-right) 72px var(--stage-pad-left);
+  }
+
+  .sw-centerpiece {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    width: 100%;
+    max-width: 720px;
+  }
+
+  .sw-room-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 20px;
+    padding: 5px 14px;
+    border-radius: var(--r-pill);
+    background: var(--surface-dock);
+    backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-card);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+  .sw-room-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+  .sw-greeting {
+    margin: 0 0 6px;
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--hero-ink);
+    text-shadow: var(--hero-shadow);
+  }
+  .sw-clock {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 10px;
+    font-family: var(--font-display);
+    color: var(--hero-ink);
+    text-shadow: var(--hero-shadow);
+  }
+  .sw-time {
+    font-size: clamp(76px, 12vw, 140px);
+    font-weight: 620;
+    letter-spacing: -0.055em;
+    line-height: 0.95;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .sw-meridiem {
+    font-size: clamp(18px, 2.4vw, 26px);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .sw-date {
+    margin: 14px 0 30px;
+    font-size: 13.5px;
+    font-weight: 560;
+    letter-spacing: -0.005em;
+    color: var(--hero-ink);
+    text-shadow: var(--hero-shadow);
+  }
+  .sw-search {
+    width: 100%;
+    max-width: 600px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sw-room-rail {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 24px;
+    padding: 6px;
+    border-radius: 24px;
+    background: var(--surface-dock);
+    backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-card);
+  }
+  .sw-room-chip {
+    padding: 6px 15px;
+    border-radius: var(--r-pill);
+    font-size: 12px;
+    font-weight: 560;
+    color: var(--text-secondary);
+    transition:
+      background var(--dur-fast) var(--ease-calm),
+      color var(--dur-fast) var(--ease-calm);
+  }
+  .sw-room-chip:hover {
+    background: var(--surface-hover);
+    color: var(--text-primary);
+  }
+  .sw-room-chip.active {
+    background: var(--dock-active-bg);
+    color: var(--dock-active-ink);
+    font-weight: 640;
+  }
+  .sw-room-chip.ghost {
+    color: var(--text-secondary);
+    border: 1px dashed var(--border-strong);
   }
 
   @keyframes coveStageIn {
