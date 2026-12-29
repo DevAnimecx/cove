@@ -16,9 +16,9 @@ concurrency:
 
 jobs:
   verify:
-    name: Typecheck, test, build & audit (<170 KB gzip)
+    name: Typecheck, test, build, e2e & budget audit
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -46,6 +46,12 @@ jobs:
 
       - name: Bundle budget
         run: npm run budget
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser smoke & accessibility checks (offline fixtures)
+        run: npm run test:e2e
 
       - name: Release artifact, checksum & manifest verification
         run: npm run verify

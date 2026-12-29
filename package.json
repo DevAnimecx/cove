@@ -15,7 +15,7 @@
   "bugs": {
     "url": "https://github.com/DevAnimecx/cove/issues"
   },
-  "description": "Cove - calm, local-first Manifest V3 new tab with a workspace, 11 curated feeds plus 3 keyless APIs, offline reader, focus timer, and procedural audio. 166.2 KB gzipped. No account, no analytics, no Cove server.",
+  "description": "Cove - calm, local-first Manifest V3 new tab with a workspace, Stillwater, Rooms, Layout 2.0, Worlds, Studio Gallery, workspace-aware tab triage and sessions, Quick Capture, Sidekick, Focus Review, Library, offline reader, optional off-by-default Cove Mind, focus timer, procedural audio, and the separate Cove Everywhere PWA companion. Current main build (unreleased Horizon M1-M8 after v0.1.3): 139.3 KB initial new-tab path (140 KB limit), 30.0 KB largest lazy surface (45 KB limit), 41.6 KB Everywhere entry (45 KB limit), 1.7 KB background (10 KB limit), 289.2 KB total runtime (320 KB limit) gzipped. Settings schema v11, backup schema v8. No account, no analytics, no Cove server.",
   "keywords": [
     "browser-extension",
     "new-tab",
@@ -45,28 +45,34 @@
   },
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
-    "build": "vite build && node scripts/package-extensions.mjs",
+    "build:app": "vite build",
+    "build:everywhere": "vite build --config vite.everywhere.config.ts",
+    "build": "npm run build:app && npm run build:everywhere && node scripts/package-extensions.mjs",
     "preview": "vite preview --host 0.0.0.0 --port 4173",
-    "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/fuzzy.test.mjs tests/instant-answer.test.mjs tests/markdown.test.mjs tests/moon.test.mjs tests/i18n.test.mjs tests/triage-core.test.mjs tests/defaults.test.mjs tests/rss-parser.test.mjs tests/validation.test.mjs tests/story-id.test.mjs tests/search.test.mjs",
+    "preview:everywhere": "vite preview --config vite.everywhere.config.ts --host 0.0.0.0 --port 4174",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
+    "test": "node --experimental-strip-types --test tests/fuzzy.test.mjs tests/instant-answer.test.mjs tests/markdown.test.mjs tests/moon.test.mjs tests/i18n.test.mjs tests/triage-core.test.mjs tests/defaults.test.mjs tests/rss-parser.test.mjs tests/validation.test.mjs tests/capture.test.mjs tests/sidekick.test.mjs tests/focus-review.test.mjs tests/library.test.mjs tests/mind.test.mjs tests/everywhere.test.mjs tests/story-id.test.mjs tests/search.test.mjs tests/budget.test.mjs tests/migrations.test.mjs tests/worlds.test.mjs tests/workspace.test.mjs",
     "test:core": "node --test tests/core.test.mjs",
+    "test:e2e": "playwright test --grep-invert @visual",
+    "test:a11y": "playwright test e2e/a11y.spec.ts",
+    "test:visual": "playwright test --grep @visual",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "budget": "node scripts/check-budget.mjs",
     "verify": "node scripts/verify-release.mjs",
     "sync:version": "node scripts/sync-version.mjs",
     "social:preview": "node scripts/generate-social-preview.mjs",
-    "release:check": "npm run typecheck && npm run build && npm test && npm run test:core && npm run verify"
+    "release:check": "npm run typecheck && npm test && npm run build && npm run test:core && npm run budget && npm run test:e2e && npm run verify"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@sveltejs/vite-plugin-svelte": "^5.0.0",
-    "@tailwindcss/vite": "^4.3.3",
     "@types/chrome": "^0.0.287",
-    "open-props": "^1.7.23",
+    "@types/node": "^26.6.12",
     "prettier": "^3.9.10",
     "prettier-plugin-svelte": "^3.5.2",
     "svelte": "^5.19.0",
-    "tailwindcss": "^4.3.3",
     "terser": "^5.51.2",
     "typescript": "^5.7.2",
     "vite": "^6.0.7"
