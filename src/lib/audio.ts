@@ -43,7 +43,7 @@ export const NEURAL_MODES: Record<Exclude<NeuralModeId, 'off'>, NeuralModeSpec> 
     chordHz: [73.42, 110.0, 164.81, 220.0], // D2 - A2 - E3 - A3 (open suspended 5th/9th)
     baseCutoffHz: 460,
     spatialRateHz: 0.09,
-    recommendedMix: { waves: 0, rain: 0.42, cafe: 0, whitenoise: 0.28, wind: 0 }
+    recommendedMix: { waves: 0, rain: 0.42, cafe: 0, whitenoise: 0.28, wind: 0, brown: 0.12 }
   },
   creative_flow: {
     id: 'creative_flow',
@@ -55,7 +55,7 @@ export const NEURAL_MODES: Record<Exclude<NeuralModeId, 'off'>, NeuralModeSpec> 
     chordHz: [65.41, 98.0, 146.83, 164.81], // C2 - G2 - D3 - E3 (warm major 9th)
     baseCutoffHz: 520,
     spatialRateHz: 0.065,
-    recommendedMix: { waves: 0.52, rain: 0, cafe: 0.25, whitenoise: 0, wind: 0.22 }
+    recommendedMix: { waves: 0.52, rain: 0, cafe: 0.25, whitenoise: 0, wind: 0.22, brown: 0 }
   },
   calm_read: {
     id: 'calm_read',
@@ -67,7 +67,7 @@ export const NEURAL_MODES: Record<Exclude<NeuralModeId, 'off'>, NeuralModeSpec> 
     chordHz: [87.31, 130.81, 196.0, 220.0], // F2 - C3 - G3 - A3
     baseCutoffHz: 390,
     spatialRateHz: 0.045,
-    recommendedMix: { waves: 0, rain: 0.48, cafe: 0, whitenoise: 0.16, wind: 0.2 }
+    recommendedMix: { waves: 0, rain: 0.48, cafe: 0, whitenoise: 0.16, wind: 0.2, brown: 0.1 }
   },
   unwind: {
     id: 'unwind',
@@ -79,7 +79,7 @@ export const NEURAL_MODES: Record<Exclude<NeuralModeId, 'off'>, NeuralModeSpec> 
     chordHz: [55.0, 82.41, 123.47, 138.59], // A1 - E2 - B2 - C#3
     baseCutoffHz: 330,
     spatialRateHz: 0.032,
-    recommendedMix: { waves: 0.68, rain: 0, cafe: 0, whitenoise: 0, wind: 0.35 }
+    recommendedMix: { waves: 0.68, rain: 0, cafe: 0, whitenoise: 0, wind: 0.35, brown: 0.22 }
   }
 };
 
@@ -113,6 +113,7 @@ class NeuralSoundEngine {
   private analyser: AnalyserNode | null = null;
   private freqBins: Uint8Array<ArrayBuffer> | null = null;
   private noiseBuffer: AudioBuffer | null = null;
+  private brownBuffer: AudioBuffer | null = null;
 
   private layers = new Map<SoundTrackId, ActiveLayer>();
   private neuralGraph: NeuralGraph | null = null;
@@ -150,6 +151,7 @@ class NeuralSoundEngine {
       this.analyser.connect(ctx.destination);
 
       this.noiseBuffer = this.createPinkNoiseBuffer(ctx, 7);
+      this.brownBuffer = this.createBrownNoiseBuffer(ctx, 9);
       this.masterGain.gain.setTargetAtTime(this.volume, ctx.currentTime, 0.35);
     }
     if (this.ctx.state === 'suspended') {
@@ -177,6 +179,28 @@ class NeuralSoundEngine {
       }
       // Seamless crossfade loop
       const fadeSamples = Math.floor(ctx.sampleRate * 0.35);
+      for (let i = 0; i < fadeSamples; i++) {
+        const t = i / fadeSamples;
+        const endIdx = length - fadeSamples + i;
+        data[endIdx] = data[endIdx] * (1 - t) + data[i] * t;
+      }
+    }
+    return buffer;
+  }
+
+  /** Leaky-integrated brown noise: deeper low end for a warm room floor. */
+  private createBrownNoiseBuffer(ctx: AudioContext, seconds = 9): AudioBuffer {
+    const length = ctx.sampleRate * seconds;
+    const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buffer.getChannelData(ch);
+      let last = 0;
+      for (let i = 0; i < length; i++) {
+        const white = Math.random() * 2 - 1;
+        last = (last + 0.02 * white) / 1.02;
+        data[i] = last * 3.2;
+      }
+      const fadeSamples = Math.floor(ctx.sampleRate * 0.5);
       for (let i = 0; i < fadeSamples; i++) {
         const t = i / fadeSamples;
         const endIdx = length - fadeSamples + i;
@@ -384,6 +408,18 @@ class NeuralSoundEngine {
       lp.frequency.value = 1350;
       src.connect(lp).connect(outGain);
       nodes.push(lp);
+    } else if (id === 'brown') {
+      const src = ctx.createBufferSource();
+      src.buffer = this.brownBuffer || this.noiseBuffer!;
+      src.loop = true;
+      src.start(0, Math.random() * 4);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 620;
+      const bodyGain = ctx.createGain();
+      bodyGain.gain.value = 1.35;
+      src.connect(lp).connect(bodyGain).connect(outGain);
+      nodes.push(src, lp, bodyGain);
     } else if (id === 'rain') {
       const src = makeNoise();
       const bp = ctx.createBiquadFilter();
@@ -514,7 +550,7 @@ class NeuralSoundEngine {
 
   public applyMix(mix: SoundLayerMix, masterVol = this.volume): void {
     this.setVolume(masterVol);
-    const tracks: SoundTrackId[] = ['waves', 'rain', 'cafe', 'whitenoise', 'wind'];
+    const tracks: SoundTrackId[] = ['waves', 'rain', 'cafe', 'whitenoise', 'wind', 'brown'];
     for (const id of tracks) {
       const level = Math.max(0, Math.min(1, mix[id] || 0));
       if (level <= 0.01) {
