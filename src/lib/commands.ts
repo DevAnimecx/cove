@@ -1,4 +1,20 @@
+import { findCaptureLink } from './capture';
 import { cove } from './state.svelte';
+import type { RoomConfig } from './types';
+import {
+  countSessionGroups,
+  snapshotTabsForSession,
+  tabGroupColorFor
+} from './workspace';
+import { worldMatchesLive, worldSceneLabel } from './worlds';
+
+function roomVisibleCount(room: RoomConfig): number {
+  if (room.id === cove.settings.activeRoomId) {
+    return cove.settings.widgets.filter((widget) => widget.visible).length;
+  }
+  return cove.settings.widgets.filter((widget) => Boolean(room.widgetVisibility[widget.type]))
+    .length;
+}
 
 export interface PaletteItem {
   id: string;
@@ -26,6 +42,10 @@ export interface PaletteItem {
 
 export function buildPaletteIndex(rawQuery: string): PaletteItem[] {
   const q = rawQuery.trim();
+  const currentWindowSnapshot = snapshotTabsForSession(cove.openTabs, 'current');
+  const allWindowsSnapshot = snapshotTabsForSession(cove.openTabs, 'all');
+  const workspaceSummary = cove.workspaceSummary;
+  const latestSession = cove.sessions[0];
   const dynamicTop: PaletteItem[] = [];
 
   const noteMatch = q.match(/^note:\s*(.+)$/i);
@@ -41,6 +61,44 @@ export function buildPaletteIndex(rawQuery: string): PaletteItem[] {
       searchText: q,
       run: () => cove.quickCaptureNote(text)
     });
+  }
+
+  const taskMatch = q.match(/^(?:todo|task|capture):\s*(.+)$/i);
+  if (taskMatch) {
+    const text = taskMatch[1].trim();
+    dynamicTop.push({
+      id: 'dyn-capture-task',
+      category: 'Command',
+      title: `Capture task: "${text}"`,
+      subtitle: 'Sends to the local Quick Capture inbox without touching the network',
+      shortcut: '↵',
+      icon: 'note',
+      searchText: q,
+      run: () => {
+        void cove.addCapture(text, 'task');
+      }
+    });
+  }
+
+  const linkMatch = q.match(/^link:\s*(.+)$/i);
+  if (linkMatch) {
+    const rawLink = linkMatch[1].trim();
+    const found = findCaptureLink(rawLink);
+    if (found) {
+      dynamicTop.push({
+        id: 'dyn-capture-link',
+        category: 'Command',
+        title: found.label ? `Capture link: "${found.label}"` : `Capture link: ${found.url}`,
+        subtitle: 'Sends to the local Quick Capture inbox; move it to Read Later later',
+        shortcut: '↵',
+        icon: 'globe',
+        faviconDomain: found.url,
+        searchText: q,
+        run: () => {
+          void cove.addCapture(rawLink, 'link');
+        }
+      });
+    }
   }
 
   const weatherMatch = q.match(/^weather:\s*(.+)$/i);
@@ -68,11 +126,13 @@ export function buildPaletteIndex(rawQuery: string): PaletteItem[] {
       id: 'dyn-save-session',
       category: 'Session',
       title: `Save workspace tabs as "${name}"`,
-      subtitle: `Snapshots ${cove.openTabs.length} open tabs without closing them`,
+      subtitle: `Snapshots ${currentWindowSnapshot.length} open tab${currentWindowSnapshot.length === 1 ? '' : 's'} from this window without closing them`,
       shortcut: '↵',
       icon: 'layers',
       searchText: q,
-      run: () => cove.saveCurrentSession(name)
+      run: () => {
+        void cove.saveCurrentSession(name);
+      }
     });
   }
 
@@ -123,10 +183,82 @@ export function buildPaletteIndex(rawQuery: string): PaletteItem[] {
       }
     },
     {
+      id: 'cmd-sidekick',
+      category: 'Command',
+      title: 'Open Sidekick',
+      subtitle: 'A local snapshot of inbox, focus, reading, notes, and workspace',
+      shortcut: 'S',
+      badge: 'Local',
+      icon: 'sidekick',
+      searchText: 'sidekick snapshot overview status inbox focus reading notes tabs workspace',
+      run: () => {
+        cove.sidekickOpen = true;
+      }
+    },
+    {
+      id: 'cmd-quick-capture',
+      category: 'Command',
+      title: 'Open Quick Capture Inbox',
+      subtitle: `${cove.captures.length} captured · tasks, notes & links stay on this device`,
+      shortcut: 'C',
+      badge: cove.captures.length > 0 ? `${cove.captures.length} inbox` : 'Local',
+      icon: 'note',
+      searchText: 'quick capture inbox task todo note link clipboard save later',
+      run: () => {
+        cove.captureModalOpen = true;
+      }
+    },
+    {
+      id: 'cmd-library',
+      category: 'Read Later',
+      title: 'Open Library',
+      subtitle: `${cove.readLater.length} queued read${cove.readLater.length === 1 ? '' : 's'} · search, tags, cached articles, export & print`,
+      icon: 'book',
+      searchText: 'library read later search tags collections export print offline cached articles reader',
+      run: () => {
+        cove.libraryOpen = true;
+      }
+    },
+    {
+      id: 'cmd-focus-review',
+      category: 'Focus',
+      title: 'Open Focus Review',
+      subtitle: 'Last seven days of completed sprints, reflections & editable local history',
+      icon: 'clock',
+      searchText: 'focus review weekly summary history reflections notes sprint insight',
+      run: () => {
+        cove.focusReviewOpen = true;
+      }
+    },
+    {
+      id: 'cmd-cove-mind',
+      category: 'Command',
+      title: 'Open Cove Mind (optional AI)',
+      subtitle: cove.settings.mind.enabled
+        ? `Summarize, checklist or questions with ${cove.settings.mind.model || 'your provider'}`
+        : 'Off by default · bring your own provider endpoint',
+      icon: 'sparkle',
+      searchText: 'cove mind ai assistant summarize checklist questions optional provider openai endpoint model',
+      run: () => {
+        cove.mindModalOpen = true;
+      }
+    },
+    {
+      id: 'cmd-welcome-tour',
+      category: 'System',
+      title: 'Replay welcome tour & network defaults',
+      subtitle: 'Local-first principles and the five opt-out network features',
+      icon: 'droplet',
+      searchText: 'welcome tour onboarding intro network privacy defaults permissions',
+      run: () => {
+        void cove.reopenOnboarding();
+      }
+    },
+    {
       id: 'cmd-sound-mixer',
       category: 'Focus',
       title: 'Open Multi-Layer Soundscape Studio',
-      subtitle: 'Blend Cove Waves, Rain, Quiet Café, Velvet Noise & Pine Wind',
+      subtitle: 'Blend Cove Waves, Rain, Quiet Café, Velvet Noise, Pine Wind & Deep Brown Noise',
       badge: cove.activeSoundLayersCount > 0 ? `${cove.activeSoundLayersCount} active` : 'Audio: local',
       icon: 'waves',
       searchText: 'sound mixer studio rain waves cafe wind ambient audio blend',
@@ -138,9 +270,9 @@ export function buildPaletteIndex(rawQuery: string): PaletteItem[] {
       id: 'cmd-edit-bento',
       category: 'System',
       title: cove.editGridMode ? 'Finish Editing Bento Grid' : 'Edit Bento Grid & Add/Resize Cards',
-      subtitle: 'Toggle floating widget dock, resize spans (S/M/L), or drag to reorder',
+      subtitle: 'Layout 2.0 · per-card spans, pinning, density, columns & drag reorder',
       icon: 'grid',
-      searchText: 'edit bento grid customize widgets add remove resize columns',
+      searchText: 'edit bento grid customize widgets add remove resize spans rows density columns',
       run: () => {
         cove.setLayoutMode('dashboard');
         cove.editGridMode = !cove.editGridMode;
@@ -210,29 +342,61 @@ export function buildPaletteIndex(rawQuery: string): PaletteItem[] {
     {
       id: 'cmd-group-domain',
       category: 'Tab Ops',
-      title: 'Group open tabs by domain',
-      subtitle: 'Organizes multi-tab domains into tidy tab groups',
+      title: 'Group open tabs by domain (per window)',
+      subtitle: 'Creates colored browser tab groups for multi-tab domains in each window',
       icon: 'grid',
-      searchText: 'group tabs by domain cluster organize',
+      searchText: 'group tabs by domain cluster organize colored window tab groups',
       run: () => cove.groupOpenTabsByDomain()
     },
     {
       id: 'cmd-save-session',
       category: 'Session',
-      title: 'Save current tabs as session',
-      subtitle: 'Non-destructive snapshot — keeps your tabs open',
+      title: 'Save current window tabs as session',
+      subtitle: `Non-destructive snapshot of ${currentWindowSnapshot.length} tab${currentWindowSnapshot.length === 1 ? '' : 's'} in this window — keeps your tabs open`,
       shortcut: '⌃⇧S',
       icon: 'layers',
       searchText: 'save current tabs new session snapshot bookmark window',
-      run: () => cove.saveCurrentSession()
+      run: () => {
+        void cove.saveCurrentSession();
+      }
     },
+    ...(workspaceSummary.windowCount > 1
+      ? [
+          {
+            id: 'cmd-save-session-all',
+            category: 'Session' as const,
+            title: 'Save all windows as session',
+            subtitle: `Non-destructive snapshot of ${allWindowsSnapshot.length} tab${allWindowsSnapshot.length === 1 ? '' : 's'} across ${workspaceSummary.windowCount} windows`,
+            icon: 'layers',
+            searchText: 'save all windows tabs session snapshot every window',
+            run: () => {
+              void cove.saveCurrentSession(undefined, 'all');
+            }
+          } satisfies PaletteItem
+        ]
+      : []),
+    ...(latestSession
+      ? [
+          {
+            id: 'cmd-recapture-latest-session',
+            category: 'Session' as const,
+            title: `Recapture "${latestSession.name}" from this window`,
+            subtitle: `Replaces its saved tabs with ${currentWindowSnapshot.length} current window tab${currentWindowSnapshot.length === 1 ? '' : 's'}`,
+            icon: 'refresh',
+            searchText: `recapture refresh update latest recent session ${latestSession.name} snapshot replace tabs`,
+            run: () => {
+              void cove.recaptureSession(latestSession.id);
+            }
+          } satisfies PaletteItem
+        ]
+      : []),
     {
       id: 'cmd-manage-sessions',
       category: 'Session',
       title: 'Browse & restore saved tab sessions',
-      subtitle: `${cove.sessions.length} saved session(s)`,
+      subtitle: `${cove.sessions.length} saved · rename, recapture, restore, delete`,
       icon: 'layers',
-      searchText: 'open session restore sessions view snapshots',
+      searchText: 'open session restore sessions view snapshots rename recapture delete edit',
       run: () => {
         cove.sessionsModalOpen = true;
       }
@@ -253,7 +417,7 @@ export function buildPaletteIndex(rawQuery: string): PaletteItem[] {
       subtitle: 'Phase-locked polyphonic focus pad + speech distraction shield',
       shortcut: 'M',
       icon: 'waves',
-      searchText: 'neural sound focus audio deep work focus beta 16hz audio music',
+      searchText: 'focus sound audio deep work focus beta 16hz audio music',
       run: () => cove.setNeuralMode('deep_focus', true)
     },
     {
@@ -262,7 +426,7 @@ export function buildPaletteIndex(rawQuery: string): PaletteItem[] {
       title: 'Play Focus Sound: Creative Flow (10.5 Hz pulse)',
       subtitle: 'Warm major-9th alpha shimmer for writing, design & exploration',
       icon: 'waves',
-      searchText: 'neural sound focus audio creative flow alpha 10hz audio music',
+      searchText: 'focus sound audio creative flow alpha 10hz audio music',
       run: () => cove.setNeuralMode('creative_flow', true)
     },
     {
@@ -271,7 +435,7 @@ export function buildPaletteIndex(rawQuery: string): PaletteItem[] {
       title: 'Play Focus Sound: Calm Reading (8.5 Hz pulse)',
       subtitle: 'Low-arousal acoustic stillness for deep offline reading',
       icon: 'waves',
-      searchText: 'neural sound focus audio calm reading read study alpha 8hz audio',
+      searchText: 'focus sound audio calm reading read study alpha 8hz audio',
       run: () => cove.setNeuralMode('calm_read', true)
     },
     {
@@ -280,7 +444,7 @@ export function buildPaletteIndex(rawQuery: string): PaletteItem[] {
       title: 'Play Focus Sound: Recharge & Unwind (5.5 Hz pulse)',
       subtitle: 'Restorative theta decompression between work sprints',
       icon: 'waves',
-      searchText: 'neural sound focus audio unwind relax theta 5hz break rest',
+      searchText: 'focus sound audio unwind relax theta 5hz break rest',
       run: () => cove.setNeuralMode('unwind', true)
     },
     {
@@ -289,7 +453,7 @@ export function buildPaletteIndex(rawQuery: string): PaletteItem[] {
       title: 'Open Focus Sound Sanctuary',
       subtitle: 'Adjust modulation depth (Subtle/Balanced/Deep), Speech Shield & organic textures',
       icon: 'sliders',
-      searchText: 'sound studio sanctuary mixer rain waves cafe noise neural',
+      searchText: 'sound studio sanctuary mixer rain waves cafe noise focus sound',
       run: () => {
         cove.soundMixerOpen = true;
       }
@@ -363,6 +527,85 @@ export function buildPaletteIndex(rawQuery: string): PaletteItem[] {
       run: () => cove.setLayoutMode('blank')
     },
     {
+      id: 'cmd-layout-stillwater',
+      category: 'System',
+      title: 'Switch stage: Stillwater Home',
+      subtitle: 'Calm reduced-chrome clock, search & Rooms rail',
+      shortcut: '5',
+      icon: 'droplet',
+      searchText: 'switch layout stillwater calm home reduced chrome minimal stage',
+      run: () => cove.setLayoutMode('stillwater')
+    },
+    {
+      id: 'cmd-settings-rooms',
+      category: 'System',
+      title: 'Settings: Rooms & Workspace Contexts',
+      subtitle: `${cove.settings.rooms.length} local Rooms · active ${cove.activeRoom.name}`,
+      icon: 'room',
+      searchText: 'settings rooms workspace contexts plan read write switch atmosphere sound quick link groups cards',
+      run: () => {
+        cove.openSettings('rooms');
+      }
+    },
+    ...cove.settings.rooms.map((room): PaletteItem => {
+      const isActive = room.id === cove.settings.activeRoomId;
+      return {
+        id: `cmd-room-switch-${room.id}`,
+        category: 'System',
+        title: `${isActive ? 'Active Room' : 'Switch Room'}: ${room.name}`,
+        subtitle: isActive
+          ? `${roomVisibleCount(room)} cards · press R to cycle Rooms`
+          : 'Restores saved cards, Quick Access groups, atmosphere & Focus Sound',
+        badge: isActive ? 'Current' : undefined,
+        icon: 'room',
+        searchText: `room workspace context switch ${room.name} cards atmosphere sound quick links`,
+        run: () => {
+          void cove.switchRoom(room.id);
+        }
+      };
+    }),
+    ...cove.settings.worlds.map((world): PaletteItem => {
+      const live = worldMatchesLive(world, cove.settings.background, cove.settings.preset);
+      return {
+        id: `cmd-world-${world.id}`,
+        category: 'System',
+        title: `${live ? 'Live World' : 'Apply World'}: ${world.name}`,
+        subtitle: `${worldSceneLabel(world)} · ${world.subtitle}`,
+        badge: live ? 'Live' : world.builtIn ? 'Starter' : 'Custom',
+        icon: 'image',
+        searchText: `world studio atelier scene preset apply ${world.name} ${world.subtitle} ${worldSceneLabel(world)}`,
+        run: () => {
+          void cove.applyWorld(world.id);
+        }
+      };
+    }),
+    {
+      id: 'cmd-open-studio-gallery',
+      category: 'System',
+      title: 'Open Studio Gallery (Worlds & 4K Scenes)',
+      subtitle: 'Bundled offline scenes, World presets, optics & local uploads',
+      icon: 'image',
+      searchText: 'studio gallery atelier worlds wallpaper 4k scenes optics luminance local upload',
+      run: () => {
+        cove.wallpaperPickerOpen = true;
+      }
+    },
+    {
+      id: 'cmd-cycle-room',
+      category: 'System',
+      title: 'Cycle to next Room',
+      subtitle:
+        cove.settings.rooms.length > 1
+          ? `R · ${cove.settings.rooms.length} local Rooms`
+          : 'Create more Rooms in Settings → Rooms first',
+      shortcut: 'R',
+      icon: 'room',
+      searchText: 'cycle next room workspace context switch plan read write r',
+      run: () => {
+        void cove.cycleRoom(1);
+      }
+    },
+    {
       id: 'cmd-cycle-theme',
       category: 'System',
       title: 'Toggle theme (Smoked Dark / Frosted Light / System)',
@@ -384,10 +627,10 @@ export function buildPaletteIndex(rawQuery: string): PaletteItem[] {
       id: 'cmd-open-settings',
       category: 'System',
       title: 'Open Full-Page Settings',
-      subtitle: 'General, Typography, Atmosphere, Bento Layout, Autonomous CSE, Sound, Search & Backup',
+      subtitle: 'General, Typography, Atelier & Worlds, Layout, Rooms, Smart Engine, Sound, Search & Backup',
       shortcut: ',',
       icon: 'sliders',
-      searchText: 'settings full page customize general typography atmosphere grid widgets smart search privacy backup',
+      searchText: 'settings full page customize general typography atelier atmosphere gallery worlds grid widgets layout rooms smart search privacy backup',
       run: () => cove.openSettings('general')
     },
     {
@@ -400,21 +643,21 @@ export function buildPaletteIndex(rawQuery: string): PaletteItem[] {
       run: () => cove.openSettings('typography')
     },
     {
-      id: 'cmd-settings-autonomous-cse',
+      id: 'cmd-settings-smart-engine',
       category: 'System',
-      title: 'Settings: Autonomous CSE & Whisper Mode',
+      title: 'Settings: Smart Engine & Whisper Mode',
       subtitle: `Mode: ${cove.settings.smartEngine.autonomyMode} · Auto Bento, Circadian 4K & 2nd-order workflows`,
       icon: 'sparkle',
-      searchText: 'settings smart engine cse autonomous autopilot whisper invisible markov',
+      searchText: 'settings smart engine autonomous autopilot whisper invisible markov rhythm',
       run: () => cove.openSettings('smart')
     },
     {
       id: 'cmd-settings-appearance',
       category: 'System',
-      title: 'Settings: Atmosphere & 4K Wallpapers',
-      subtitle: 'Luminance calibration, Chameleon accent, blur, dim & custom uploads',
+      title: 'Settings: Atelier & Worlds (Scenes, Optics & Presets)',
+      subtitle: 'Worlds, Studio Gallery, luminance calibration, Chameleon accent, blur, dim & uploads',
       icon: 'image',
-      searchText: 'settings appearance wallpaper atmosphere blur dim dark light theme',
+      searchText: 'settings atelier studio appearance worlds gallery wallpaper atmosphere luminance blur dim dark light theme scene preset',
       run: () => cove.openSettings('appearance')
     },
     {
@@ -460,7 +703,10 @@ export function buildPaletteIndex(rawQuery: string): PaletteItem[] {
   }));
 
   const groupNames = new Map(cove.quickLinkGroups.map((g) => [g.id, g.name]));
-  const linkItems: PaletteItem[] = cove.quickLinks.map((ql) => ({
+  // Respect the active Room's Quick Access groups in the command palette too.
+  const allowedRoomGroups = new Set(cove.activeRoom?.quickLinkGroupIds ?? []);
+  const roomQuickLinks = cove.quickLinks.filter((ql) => allowedRoomGroups.has(ql.groupId));
+  const linkItems: PaletteItem[] = roomQuickLinks.map((ql) => ({
     id: `ql-${ql.id}`,
     category: 'Quick Link',
     title: `Open ${ql.title}`,
@@ -472,16 +718,22 @@ export function buildPaletteIndex(rawQuery: string): PaletteItem[] {
     run: () => cove.openQuickLink(ql, true)
   }));
 
-  const sessionItems: PaletteItem[] = cove.sessions.map((s) => ({
-    id: `sess-${s.id}`,
-    category: 'Session',
-    title: `Restore session: ${s.name}`,
-    subtitle: `${s.tabs.length} tabs · non-destructive`,
-    icon: 'layers',
-    faviconDomain: s.tabs[0]?.url,
-    searchText: `open session ${s.name} restore tabs`,
-    run: () => cove.restoreSession(s.id)
-  }));
+  const sessionItems: PaletteItem[] = cove.sessions.map((s) => {
+    const groups = countSessionGroups(s);
+    const groupNames = [
+      ...new Set(s.tabs.map((tab) => tab.groupName?.trim()).filter(Boolean))
+    ].slice(0, 4);
+    return {
+      id: `sess-${s.id}`,
+      category: 'Session',
+      title: `Restore session: ${s.name}`,
+      subtitle: `${s.tabs.length} tabs${groups > 0 ? ` · ${groups} group${groups === 1 ? '' : 's'}` : ''} · non-destructive`,
+      icon: 'layers',
+      faviconDomain: s.tabs[0]?.url,
+      searchText: `open session ${s.name} restore tabs ${groupNames.join(' ')}`,
+      run: () => cove.restoreSession(s.id)
+    };
+  });
 
   const rlItems: PaletteItem[] = cove.readLater.map((r) => ({
     id: `rl-${r.id}`,
