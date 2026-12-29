@@ -2,18 +2,54 @@
   import { formatTimeAgo } from '../../lib/rss-parser';
   import { cove } from '../../lib/state.svelte';
   import type { BrowserTabItem } from '../../lib/types';
+  import {
+    planDomainGroups,
+    tabGroupColorFor,
+    tabGroupColorHex
+  } from '../../lib/workspace';
   import BrandIcon from './BrandIcon.svelte';
   import Icon from './Icon.svelte';
 
-  type CleanFilter = 'all' | 'dupes' | 'stale' | 'audio' | 'updates';
+  type CleanFilter = 'all' | 'dupes' | 'stale' | 'updates' | 'audio';
   let filter = $state<CleanFilter>('all');
   let quickUrl = $state('');
 
   const tr = $derived(cove.triage);
+  const ws = $derived(cove.workspaceSummary);
 
   const activeTabs = $derived(cove.openTabs.filter((t) => !t.discarded));
   const totalRamMb = $derived(activeTabs.reduce((acc, t) => acc + t.estimatedRamMb, 0));
   const sweepableCount = $derived(tr.duplicateExtraCount + tr.staleTabs.length);
+  const domainPlans = $derived(planDomainGroups(activeTabs));
+
+  const emptyLabel = $derived(
+    filter === 'dupes'
+      ? 'duplicate'
+      : filter === 'updates'
+        ? 'update'
+        : filter === 'audio'
+          ? 'audio'
+          : filter === 'stale'
+            ? 'stale'
+            : 'open'
+  );
+
+  const workspaceFoot = $derived.by(() => {
+    const parts: string[] = [];
+    if (ws.windowCount > 1) parts.push(`${ws.windowCount} windows`);
+    if (ws.groupCount > 0) parts.push(`${ws.groupCount} group${ws.groupCount === 1 ? '' : 's'}`);
+    return parts.length ? ` · ${parts.join(' · ')}` : '';
+  });
+
+  function isLivePeer(tab: BrowserTabItem): boolean {
+    return tab.source === 'live-tab' || tab.source === 'cove-peer';
+  }
+
+  function tabGroupHex(tab: BrowserTabItem): string {
+    return tabGroupColorHex(
+      tab.groupColor || (tab.groupTitle ? tabGroupColorFor(tab.groupTitle) : 'grey')
+    );
+  }
 
   const visibleTabs = $derived.by<BrowserTabItem[]>(() => {
     if (filter === 'dupes') {
@@ -78,6 +114,21 @@
         {#if tr.staleTabs.length > 0}<span class="ct-num">{tr.staleTabs.length}</span>{/if}
       </button>
 
+      {#if tr.updateTabs.length > 0}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={filter === 'updates'}
+          class="ct-tab"
+          class:active={filter === 'updates'}
+          onclick={() => (filter = 'updates')}
+        >
+          <i class="dot warn"></i>
+          <span>Updates</span>
+          <span class="ct-num">{tr.updateTabs.length}</span>
+        </button>
+      {/if}
+
       {#if cove.isExtension || tr.audioTabs.length > 0}
         <button
           type="button"
@@ -102,6 +153,15 @@
         <button type="button" class="clean-pill accent" onclick={() => cove.suspendStaleTabs()}>
           Rest all ({tr.staleTabs.length})
         </button>
+      {:else if filter === 'updates' && tr.updateTabs.length > 0}
+        <button
+          type="button"
+          class="clean-pill accent"
+          onclick={() => cove.openTabsWithUpdates()}
+          title="Focus the first tab with unread updates"
+        >
+          Open first ({tr.updateTabs.length})
+        </button>
       {:else if sweepableCount > 0}
         <button
           type="button"
@@ -125,6 +185,26 @@
     </div>
   </div>
 
+  {#if ws.groupCount > 0 || ws.windowCount > 1}
+    <div class="ct-workspace" role="group" aria-label="Workspace windows and tab groups">
+      <span class="ct-ws-summary">
+        {ws.windowCount} window{ws.windowCount === 1 ? '' : 's'} · {ws.groupCount} group{ws.groupCount === 1 ? '' : 's'}
+      </span>
+      <span class="ct-group-chips">
+        {#each ws.groups.slice(0, 4) as grp (grp.key)}
+          <span class="ct-group-chip" title={`${grp.count} tabs in ${grp.title}`}>
+            <i class="grp-dot" style={`--tg:${tabGroupColorHex(grp.color)}`}></i>
+            <span class="grp-name">{grp.title}</span>
+            <span class="grp-count">{grp.count}</span>
+          </span>
+        {/each}
+        {#if ws.groups.length > 4}
+          <span class="ct-group-more">+{ws.groups.length - 4}</span>
+        {/if}
+      </span>
+    </div>
+  {/if}
+
   <div class="ct-list">
     {#if cove.openTabs.length === 0}
       <div class="ct-live-empty">
@@ -144,7 +224,7 @@
       </div>
     {:else if visibleTabs.length === 0}
       <div class="ct-empty">
-        <span>All clear — zero {filter} tabs right now.</span>
+        <span>All clear — zero {emptyLabel} tabs right now.</span>
       </div>
     {:else}
       {#each visibleTabs.slice(0, 6) as tab (tab.id)}
@@ -163,9 +243,15 @@
             <span class="row-title">{tab.title}</span>
 
             <span class="row-meta">
+              {#if tab.groupTitle || (typeof tab.groupId === 'number' && tab.groupId >= 0)}
+                <span class="micro-tag group" title={`Tab group: ${tab.groupTitle || 'unnamed'}`}>
+                  <i class="grp-dot" style={`--tg:${tabGroupHex(tab)}`}></i>
+                  <span class="grp-name">{tab.groupTitle || 'Group'}</span>
+                </span>
+              {/if}
               {#if filter === 'dupes' && newestDupeIds.has(tab.id)}
                 <span class="micro-tag ok">newest</span>
-              {:else if tab.source === 'cove-peer'}
+              {:else if isLivePeer(tab)}
                 <span class="micro-tag accent">live peer</span>
               {:else if tab.audible && !tab.muted}
                 <span class="micro-tag accent">audio</span>
@@ -178,7 +264,7 @@
             </span>
           </button>
 
-          {#if tab.source !== 'cove-peer'}
+          {#if !isLivePeer(tab)}
             <button
               type="button"
               class="row-action"
@@ -197,12 +283,22 @@
   <div class="ct-foot">
     <span class="foot-stat">
       {#if cove.isExtension}
-        {tr.totalTabs} browser tabs · ~{(totalRamMb / 1024).toFixed(1)} GB · {tr.computedInMs}ms worker
+        {tr.totalTabs} browser tabs{workspaceFoot} · ~{(totalRamMb / 1024).toFixed(1)} GB · {tr.computedInMs}ms worker
       {:else}
-        {tr.totalTabs} live workspace {tr.totalTabs === 1 ? 'item' : 'items'} · {tr.computedInMs}ms worker
+        {tr.totalTabs} live workspace {tr.totalTabs === 1 ? 'item' : 'items'}{workspaceFoot} · {tr.computedInMs}ms worker
       {/if}
     </span>
     <div class="foot-links">
+      {#if domainPlans.length > 0}
+        <button
+          type="button"
+          onclick={() => cove.groupOpenTabsByDomain()}
+          title="Create colored tab groups for domains with 2+ tabs in each window"
+        >
+          Group {domainPlans.length} domain{domainPlans.length === 1 ? '' : 's'}
+        </button>
+        <span>·</span>
+      {/if}
       {#if activeTabs.length > 0}
         <button type="button" onclick={() => cove.saveCurrentSession()}>+ Save session</button>
         <span>·</span>
@@ -235,6 +331,59 @@
     align-items: center;
     gap: 2px;
     flex-wrap: wrap;
+  }
+
+  .ct-workspace {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 5px 8px;
+    border-radius: 12px;
+    background: var(--surface-row);
+    border: 1px solid var(--border-subtle);
+    font-size: 10.5px;
+    color: var(--text-muted);
+  }
+  .ct-ws-summary {
+    font-family: var(--font-mono);
+    white-space: nowrap;
+  }
+  .ct-group-chips {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .ct-group-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: var(--r-pill);
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+  }
+  .grp-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--tg, var(--text-muted));
+    flex-shrink: 0;
+  }
+  .grp-name {
+    max-width: 84px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .grp-count {
+    font-family: var(--font-mono);
+    opacity: 0.75;
+  }
+  .ct-group-more {
+    font-family: var(--font-mono);
+    color: var(--text-muted);
   }
 
   .ct-tab {
@@ -412,7 +561,7 @@
   .row-age {
     font-family: var(--font-mono);
     font-size: 10.5px;
-    opacity: 0.72;
+    color: var(--text-muted);
   }
 
   .micro-tag {
@@ -432,6 +581,19 @@
   .micro-tag.accent {
     color: var(--accent-text);
     background: var(--accent-soft);
+  }
+  .micro-tag.group {
+    color: var(--text-secondary);
+    background: var(--surface-subtle);
+    gap: 4px;
+    max-width: 96px;
+  }
+  .micro-tag.group .grp-dot {
+    width: 6px;
+    height: 6px;
+  }
+  .micro-tag.group .grp-name {
+    max-width: 70px;
   }
 
   .row-action {
@@ -457,6 +619,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 4px 8px;
+    flex-wrap: wrap;
     padding-top: 4px;
     font-size: 11.5px;
     color: var(--text-muted);
@@ -469,6 +633,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    flex-wrap: wrap;
   }
   .foot-links button {
     font-size: 11.5px;
