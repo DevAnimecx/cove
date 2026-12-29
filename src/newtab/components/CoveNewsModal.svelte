@@ -1,12 +1,11 @@
 <script lang="ts">
+  import { downloadTextFile, printHtmlDocument } from '../../lib/dialog';
+  import { buildArticleExportHtml } from '../../lib/library';
   import { cove } from '../../lib/state.svelte';
   import BrandIcon from './BrandIcon.svelte';
   import Icon from './Icon.svelte';
   import SafeHtml from './SafeHtml.svelte';
 
-  let fontMode = $state<'serif' | 'sans'>('serif');
-  let fontScale = $state<'sm' | 'md' | 'lg'>('md');
-  let paperTone = $state<'glass' | 'paper' | 'night'>('glass');
   let scrollProgress = $state(0);
   let boostedIds = $state<Record<string, boolean>>({});
   let copiedLink = $state(false);
@@ -78,6 +77,42 @@
       hour: '2-digit',
       minute: '2-digit'
     });
+  }
+
+  function exportDocumentHtml(): string {
+    if (!story) return '';
+    const fallback = `<p>${(article?.leadSummary || story.summary || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')}</p>`;
+    const publishedAt =
+      story.publishedAt ||
+      (article?.publishedAt ? new Date(article.publishedAt).getTime() : undefined);
+    return buildArticleExportHtml({
+      title: article?.title || story.title,
+      byline: article?.author || story.author,
+      siteName: article?.publisher || story.publisher,
+      url: story.url,
+      publishedAt,
+      contentHtml: article?.contentHtml || fallback
+    });
+  }
+
+  function exportCurrentArticle() {
+    if (!story) return;
+    const slug =
+      (article?.title || story.title)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 48) || 'article';
+    downloadTextFile(`cove-${slug}.html`, exportDocumentHtml(), 'text/html');
+    cove.notify('Exported a standalone HTML copy of this article.');
+  }
+
+  function printCurrentArticle() {
+    if (!story) return;
+    printHtmlDocument(exportDocumentHtml());
   }
 </script>
 
@@ -265,8 +300,8 @@
            ==================================================================== -->
       <div
         class="cove-news-reader"
-        class:tone-paper={paperTone === 'paper'}
-        class:tone-night={paperTone === 'night'}
+        class:tone-paper={cove.settings.reader.paperTone === 'paper'}
+        class:tone-night={cove.settings.reader.paperTone === 'night'}
         role="dialog"
         aria-modal="true"
         tabindex="-1"
@@ -277,7 +312,7 @@
         <div class="cn-progress-bar" style="width: {scrollProgress}%;"></div>
 
         <!-- Reader Chrome Topbar -->
-        <header class="cn-topbar">
+        <div class="cn-topbar">
           <div class="cn-brand">
             <button
               type="button"
@@ -332,33 +367,77 @@
               <span>{cove.audioPlaying ? 'Sound On' : 'Calm Read · 8.5Hz'}</span>
             </button>
 
-            <div class="seg-group">
+            <div class="seg-group" role="group" aria-label="Reader font">
               <button
                 type="button"
-                class:on={fontMode === 'serif'}
-                onclick={() => (fontMode = 'serif')}
+                class:on={cove.settings.reader.fontMode === 'serif'}
+                aria-pressed={cove.settings.reader.fontMode === 'serif'}
+                onclick={() => cove.updateReaderSettings({ fontMode: 'serif' })}
               >
                 Serif
               </button>
               <button
                 type="button"
-                class:on={fontMode === 'sans'}
-                onclick={() => (fontMode = 'sans')}
+                class:on={cove.settings.reader.fontMode === 'sans'}
+                aria-pressed={cove.settings.reader.fontMode === 'sans'}
+                onclick={() => cove.updateReaderSettings({ fontMode: 'sans' })}
               >
                 Sans
               </button>
             </div>
 
-            <div class="seg-group">
-              <button type="button" class:on={fontScale === 'sm'} onclick={() => (fontScale = 'sm')}>A-</button>
-              <button type="button" class:on={fontScale === 'md'} onclick={() => (fontScale = 'md')}>A</button>
-              <button type="button" class:on={fontScale === 'lg'} onclick={() => (fontScale = 'lg')}>A+</button>
+            <div class="seg-group" role="group" aria-label="Reader text size">
+              <button
+                type="button"
+                class:on={cove.settings.reader.fontScale === 'sm'}
+                aria-pressed={cove.settings.reader.fontScale === 'sm'}
+                onclick={() => cove.updateReaderSettings({ fontScale: 'sm' })}
+              >
+                A-
+              </button>
+              <button
+                type="button"
+                class:on={cove.settings.reader.fontScale === 'md'}
+                aria-pressed={cove.settings.reader.fontScale === 'md'}
+                onclick={() => cove.updateReaderSettings({ fontScale: 'md' })}
+              >
+                A
+              </button>
+              <button
+                type="button"
+                class:on={cove.settings.reader.fontScale === 'lg'}
+                aria-pressed={cove.settings.reader.fontScale === 'lg'}
+                onclick={() => cove.updateReaderSettings({ fontScale: 'lg' })}
+              >
+                A+
+              </button>
             </div>
 
-            <div class="seg-group">
-              <button type="button" class:on={paperTone === 'glass'} onclick={() => (paperTone = 'glass')}>Glass</button>
-              <button type="button" class:on={paperTone === 'paper'} onclick={() => (paperTone = 'paper')}>Paper</button>
-              <button type="button" class:on={paperTone === 'night'} onclick={() => (paperTone = 'night')}>Ink</button>
+            <div class="seg-group" role="group" aria-label="Reader paper tone">
+              <button
+                type="button"
+                class:on={cove.settings.reader.paperTone === 'glass'}
+                aria-pressed={cove.settings.reader.paperTone === 'glass'}
+                onclick={() => cove.updateReaderSettings({ paperTone: 'glass' })}
+              >
+                Glass
+              </button>
+              <button
+                type="button"
+                class:on={cove.settings.reader.paperTone === 'paper'}
+                aria-pressed={cove.settings.reader.paperTone === 'paper'}
+                onclick={() => cove.updateReaderSettings({ paperTone: 'paper' })}
+              >
+                Paper
+              </button>
+              <button
+                type="button"
+                class:on={cove.settings.reader.paperTone === 'night'}
+                aria-pressed={cove.settings.reader.paperTone === 'night'}
+                onclick={() => cove.updateReaderSettings({ paperTone: 'night' })}
+              >
+                Ink
+              </button>
             </div>
 
             <button
@@ -374,6 +453,36 @@
 
             <button
               type="button"
+              class="cn-tool"
+              onclick={exportCurrentArticle}
+              title="Download a standalone, printable HTML copy"
+            >
+              <Icon name="download" size={13} />
+              <span>Export</span>
+            </button>
+
+            <button
+              type="button"
+              class="cn-tool"
+              onclick={printCurrentArticle}
+              title="Print a clean copy of this article"
+              aria-label={`Print ${article?.title || story.title}`}
+            >
+              <Icon name="print" size={13} />
+            </button>
+
+            <button
+              type="button"
+              class="cn-tool"
+              onclick={() => (cove.mindModalOpen = true)}
+              title="Open optional Cove Mind with this article as the source"
+            >
+              <Icon name="sparkle" size={13} />
+              <span>Mind</span>
+            </button>
+
+            <button
+              type="button"
               class="cn-close"
               onclick={() => cove.closeCoveNews()}
               aria-label="Close Cove News"
@@ -381,17 +490,17 @@
               <Icon name="x" size={16} />
             </button>
           </div>
-        </header>
+        </div>
 
         <!-- Scrollable Clean Editorial Canvas -->
         <div class="cn-scroll" onscroll={handleArticleScroll}>
           <article
             class="cn-article"
-            class:is-serif={fontMode === 'serif'}
-            class:scale-sm={fontScale === 'sm'}
-            class:scale-lg={fontScale === 'lg'}
+            class:is-serif={cove.settings.reader.fontMode === 'serif'}
+            class:scale-sm={cove.settings.reader.fontScale === 'sm'}
+            class:scale-lg={cove.settings.reader.fontScale === 'lg'}
           >
-            <header class="cn-art-head">
+            <div class="cn-art-head">
               <div class="cn-pub-row">
                 <BrandIcon url={story.url} title={story.publisher} size={18} radius={4} />
                 <strong>{article?.publisher || story.publisher}</strong>
@@ -407,7 +516,7 @@
               {#if article?.author || story.author}
                 <p class="cn-byline">By {article?.author || story.author}</p>
               {/if}
-            </header>
+            </div>
 
             {#if (article?.bannerUrl || story.bannerUrl)}
               <figure class="cn-hero-figure">
@@ -432,7 +541,7 @@
               </div>
             {/if}
 
-            <footer class="cn-art-foot">
+            <div class="cn-art-foot">
               <div class="cn-foot-note">
                 <span>Fetched directly from <strong>{story.domain}</strong> · Rendered in Cove’s reader view</span>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -453,7 +562,7 @@
                   </button>
                 </div>
               </div>
-            </footer>
+            </div>
           </article>
         </div>
       </div>
