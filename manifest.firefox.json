@@ -34,8 +34,6 @@
     "storage",
     "tabs",
     "tabGroups",
-    "sessions",
-    "bookmarks",
     "contextMenus",
     "declarativeNetRequest",
     "declarativeNetRequestWithHostAccess",
