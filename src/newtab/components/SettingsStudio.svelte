@@ -1,24 +1,36 @@
 <script lang="ts">
   import { NEURAL_MODES } from '../../lib/audio';
-  import { CURATED_WALLPAPERS, STARTER_RSS_CATALOG } from '../../lib/defaults';
+  import { CURATED_WALLPAPERS, MAX_CUSTOM_WORLDS, STARTER_RSS_CATALOG } from '../../lib/defaults';
   import { LANGUAGE_LABELS } from '../../lib/i18n';
+  import { normalizeMindEndpoint } from '../../lib/mind';
   import { SEARCH_ENGINE_PRESETS } from '../../lib/search';
   import { cove } from '../../lib/state.svelte';
+  import {
+    countCustomWorlds,
+    worldMatchesLive,
+    worldSceneLabel,
+    worldSwatch
+  } from '../../lib/worlds';
   import type {
     AutonomyMode,
     ClockFaceStyle,
     CornerRadiusStyle,
     FontPairId,
+    GridDensity,
     LanguageCode,
     LayoutMode,
     NeuralDepth,
     NeuralModeId,
+    RoomConfig,
     SearchEngine,
     SettingsSectionId,
     ThemeMode,
     ThemePreset,
     UiScaleId,
-    WidgetSize
+    WidgetConfig,
+    WidgetSize,
+    WidgetType,
+    WorldConfig
   } from '../../lib/types';
   import BrandIcon from './BrandIcon.svelte';
   import Icon from './Icon.svelte';
@@ -41,6 +53,16 @@
   let newFeedUrl = $state('');
 
   let newBlockedDomain = $state('');
+
+  let newRoomName = $state('');
+  let editingRoomId = $state<string | null>(null);
+  let roomNameDraft = $state('');
+  let confirmDeleteRoomId = $state<string | null>(null);
+
+  let newWorldName = $state('');
+  let editingWorldId = $state<string | null>(null);
+  let worldNameDraft = $state('');
+  let confirmDeleteWorldId = $state<string | null>(null);
 
   const NAV_ITEMS: {
     id: SettingsSectionId;
@@ -65,31 +87,38 @@
     },
     {
       id: 'appearance',
-      label: 'Atmosphere & 4K',
-      subtitle: 'Scenes, glass & optical calibration',
+      label: 'Atelier & Worlds',
+      subtitle: 'Worlds, 4K scenes, glass & optical calibration',
       icon: 'image',
-      keywords: 'atmosphere wallpaper 4k scene dark light theme chameleon accent blur dim brightness contrast vignette solid upload'
+      keywords: 'atelier studio worlds gallery atmosphere wallpaper 4k scene dark light theme chameleon accent blur dim brightness contrast vignette solid upload capture preset'
     },
     {
       id: 'layout',
       label: 'Bento Layout',
-      subtitle: 'Columns, spans, pinning & card order',
+      subtitle: 'Columns, spans, density, pinning & order',
       icon: 'grid',
-      keywords: 'bento layout grid columns pin cards widgets quicklinks triage notes focus readlater rss weather countdown iframe'
+      keywords: 'bento layout grid columns rows spans density airy balanced compact pin cards widgets quicklinks triage notes focus readlater rss weather clock countdown iframe'
+    },
+    {
+      id: 'rooms',
+      label: 'Rooms',
+      subtitle: 'Named local workspace contexts',
+      icon: 'room',
+      keywords: 'rooms workspace contexts plan read write switch cards quick links groups atmosphere wallpaper sound neural cycle restore'
     },
     {
       id: 'smart',
-      label: 'Autonomous CSE',
+      label: 'Smart Engine',
       subtitle: 'Autopilot mode, whisper UI & workflows',
       icon: 'sparkle',
-      keywords: 'smart engine cse autonomous autopilot whisper invisible markov workflow chains circadian rhythm decay'
+      keywords: 'smart engine rhythm autonomous autopilot whisper invisible markov workflow chains circadian decay'
     },
     {
       id: 'sound',
       label: 'Focus Sound Engine',
-      subtitle: 'Brainwave modulation & speech shield',
+      subtitle: 'Sound modulation & speech shield',
       icon: 'waves',
-      keywords: 'sound audio focus audio neural beta alpha theta deep work flow calm read unwind speech shield volume chime'
+      keywords: 'sound audio focus sound soundscape beta alpha theta deep work flow calm read unwind speech shield volume chime'
     },
     {
       id: 'search',
@@ -104,6 +133,13 @@
       subtitle: 'Pomodoro, work hours & site blocker',
       icon: 'target',
       keywords: 'focus pomodoro timer break work personal schedule hours blocked domains stale tabs'
+    },
+    {
+      id: 'mind',
+      label: 'Cove Mind',
+      subtitle: 'Optional assistant bridge · off by default',
+      icon: 'sparkle',
+      keywords: 'cove mind ai assistant optional provider endpoint model api key summarize checklist questions openai compatible local model'
     },
     {
       id: 'privacy',
@@ -176,7 +212,158 @@
 
   const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+  const ROOM_WIDGET_LABELS: Record<WidgetType, string> = {
+    quicklinks: 'Quick Access',
+    triage: 'Open Tabs',
+    focus: 'Focus',
+    notes: 'Tasks & Notes',
+    readlater: 'Reader',
+    rss: 'Calm Feed',
+    weather: 'Weather',
+    clock: 'World Clocks',
+    countdown: 'Countdowns',
+    iframe: 'Web Embed'
+  };
+
+  const SOUND_TRACK_LABELS: Record<string, string> = {
+    waves: 'Waves',
+    rain: 'Rain',
+    cafe: 'Café',
+    whitenoise: 'Velvet Noise',
+    wind: 'Pine Wind',
+    brown: 'Deep Brown Noise'
+  };
+
+  const DENSITY_OPTIONS: { id: GridDensity; label: string; hint: string }[] = [
+    { id: 'airy', label: 'Airy', hint: 'More breathing room between cards' },
+    { id: 'balanced', label: 'Balanced', hint: 'Default comfortable spacing' },
+    { id: 'compact', label: 'Compact', hint: 'Fit more cards on screen' }
+  ];
+
   const qLower = $derived(filterQuery.trim().toLowerCase());
+  const mindEndpointClean = $derived(normalizeMindEndpoint(cove.settings.mind.endpoint || ''));
+  const mindEndpointInvalid = $derived(
+    Boolean((cove.settings.mind.endpoint || '').trim()) && !mindEndpointClean
+  );
+  const mindConfigured = $derived(
+    Boolean(cove.settings.mind.enabled && mindEndpointClean && cove.settings.mind.model.trim())
+  );
+
+  function effectiveCols(w: WidgetConfig): number {
+    const raw = w.colSpan ?? (w.size === 'L' ? 3 : w.size === 'M' ? 2 : 1);
+    return Math.max(1, Math.min(raw, cove.settings.gridCols));
+  }
+
+  function effectiveRows(w: WidgetConfig): number {
+    return Math.max(1, Math.min(3, w.rowSpan ?? 1));
+  }
+
+  function roomVisibleCount(room: RoomConfig): number {
+    return cove.settings.widgets.filter((widget) => cove.isRoomWidgetVisible(room.id, widget.type)).length;
+  }
+
+  function roomAtmosphereSummary(room: RoomConfig): string {
+    const live = room.id === cove.settings.activeRoomId;
+    const preset = live ? cove.settings.preset : room.atmosphere.preset;
+    const bgType = live ? cove.settings.background.type : room.atmosphere.backgroundType;
+    const sceneIndex = live ? cove.settings.background.curatedIndex : room.atmosphere.sceneIndex;
+    const gradientId = live ? cove.settings.background.gradientId : room.atmosphere.gradientId;
+    let surface = bgType;
+    if (bgType === 'curated' || bgType === 'wallpaper') {
+      surface = CURATED_WALLPAPERS[sceneIndex]?.label ?? `Scene ${sceneIndex + 1}`;
+    } else if (bgType === 'cloud') {
+      surface = 'Cloud Orb';
+    } else if (bgType === 'gradient') {
+      surface = gradientId;
+    } else if (bgType === 'local') {
+      surface = 'Local upload';
+    }
+    return `${preset} · ${surface}`;
+  }
+
+  function roomSoundSummary(room: RoomConfig): string {
+    const live = room.id === cove.settings.activeRoomId;
+    const mix = live ? cove.settings.focus.soundMix : room.sound.soundMix;
+    const neural = live ? cove.settings.focus.neuralMode : room.sound.neuralMode;
+    const parts: string[] = [];
+    if (neural && neural !== 'off' && NEURAL_MODES[neural]) {
+      parts.push(NEURAL_MODES[neural].label);
+    }
+    for (const [key, level] of Object.entries(mix || {})) {
+      if (level > 0.02) parts.push(`${SOUND_TRACK_LABELS[key] || key} ${Math.round(level * 100)}%`);
+    }
+    return parts.length ? parts.join(' · ') : 'Silent';
+  }
+
+  async function handleCreateRoom(e: SubmitEvent) {
+    e.preventDefault();
+    if (!newRoomName.trim()) return;
+    const created = await cove.createRoom(newRoomName);
+    if (created) {
+      newRoomName = '';
+      editingRoomId = null;
+      confirmDeleteRoomId = null;
+    }
+  }
+
+  function beginRenameRoom(room: RoomConfig) {
+    editingRoomId = room.id;
+    roomNameDraft = room.name;
+    confirmDeleteRoomId = null;
+  }
+
+  async function handleRenameRoom(e: SubmitEvent, roomId: string) {
+    e.preventDefault();
+    const ok = await cove.renameRoom(roomId, roomNameDraft);
+    if (ok) {
+      editingRoomId = null;
+      roomNameDraft = '';
+    }
+  }
+
+  async function handleDeleteRoom(roomId: string) {
+    const ok = await cove.deleteRoom(roomId);
+    if (ok) {
+      confirmDeleteRoomId = null;
+      if (editingRoomId === roomId) editingRoomId = null;
+    }
+  }
+
+  const customWorldCount = $derived(countCustomWorlds(cove.settings.worlds));
+
+  async function handleSaveWorld(e: SubmitEvent) {
+    e.preventDefault();
+    if (!newWorldName.trim()) return;
+    const id = await cove.saveCurrentAsWorld(newWorldName);
+    if (id) {
+      newWorldName = '';
+      editingWorldId = null;
+      confirmDeleteWorldId = null;
+    }
+  }
+
+  function beginRenameWorld(world: WorldConfig) {
+    editingWorldId = world.id;
+    worldNameDraft = world.name;
+    confirmDeleteWorldId = null;
+  }
+
+  async function handleRenameWorld(e: SubmitEvent, worldId: string) {
+    e.preventDefault();
+    const ok = await cove.renameWorld(worldId, worldNameDraft);
+    if (ok) {
+      editingWorldId = null;
+      worldNameDraft = '';
+    }
+  }
+
+  async function handleDeleteWorld(worldId: string) {
+    const ok = await cove.deleteWorld(worldId);
+    if (ok) {
+      confirmDeleteWorldId = null;
+      if (editingWorldId === worldId) editingWorldId = null;
+    }
+  }
 
   function showSection(id: SettingsSectionId): boolean {
     if (!qLower) return cove.settingsTab === id;
@@ -343,7 +530,7 @@
       <div class="rail-search">
         <Icon name="search" size={14} />
         <input
-          type="text"
+          type="search"
           bind:value={filterQuery}
           placeholder="Search all settings…"
           aria-label="Search settings"
@@ -388,7 +575,7 @@
 
     <!-- Full-Viewport Right Content Page -->
     <div class="settings-page-main">
-      <header class="page-topbar">
+      <div class="page-topbar">
         <div class="page-head-copy">
           {#if qLower}
             <h1>Results for “{filterQuery}”</h1>
@@ -404,7 +591,7 @@
           <span>Done</span>
           <kbd class="kbd">Esc</kbd>
         </button>
-      </header>
+      </div>
 
       <div class="page-scroll">
         <div class="page-container">
@@ -446,6 +633,7 @@
                   </div>
                   <select
                     class="studio-select"
+                    aria-label="Interface language"
                     value={cove.settings.language}
                     onchange={(e) => {
                       cove.settings.language = (e.currentTarget as HTMLSelectElement).value as LanguageCode;
@@ -461,11 +649,12 @@
                 <div class="card-row">
                   <div class="row-info">
                     <strong>Default Workspace Stage</strong>
-                    <span>Switch stages anytime using keys 1, 2, 3, or 4</span>
+                    <span>Switch stages anytime using keys 1–5 · R cycles Rooms</span>
                   </div>
-                  <div class="seg-group">
+                  <div class="seg-group" role="group" aria-label="Default workspace stage">
                     {#each [
                       { id: 'dashboard', label: 'Bento' },
+                      { id: 'stillwater', label: 'Stillwater' },
                       { id: 'ambient', label: 'Ambient' },
                       { id: 'focus', label: 'Focus' },
                       { id: 'blank', label: 'Stillness' }
@@ -473,6 +662,7 @@
                       <button
                         type="button"
                         class:active={cove.settings.layoutMode === st.id}
+                        aria-pressed={cove.settings.layoutMode === st.id}
                         onclick={() => {
                           cove.settings.layoutMode = st.id as LayoutMode;
                           cove.saveSettings();
@@ -512,6 +702,23 @@
                     },
                     'Auto-Snapshot Open Tabs'
                   )}
+                </div>
+
+                <div class="card-row">
+                  <div class="row-info">
+                    <strong>Welcome Tour &amp; Network Defaults</strong>
+                    <span>Reopen the local-first walkthrough with every network feature in one place</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn-ghost"
+                    onclick={() => {
+                      cove.settingsOpen = false;
+                      void cove.reopenOnboarding();
+                    }}
+                  >
+                    Replay welcome tour
+                  </button>
                 </div>
               </div>
             </section>
@@ -694,7 +901,7 @@
                     placeholder="City label (e.g. Zurich)"
                     required
                   />
-                  <select class="studio-select" bind:value={newClockTz}>
+                  <select class="studio-select" aria-label="Timezone for new world clock" bind:value={newClockTz}>
                     {#each COMMON_TIMEZONES as tz}
                       <option value={tz.tz}>{tz.label}</option>
                     {/each}
@@ -710,7 +917,169 @@
                ================================================================ -->
           {#if showSection('appearance')}
             <section class="studio-section">
-              {#if qLower}<h3 class="sec-heading">Atmosphere &amp; 4K</h3>{/if}
+              {#if qLower}<h3 class="sec-heading">Atelier &amp; Worlds</h3>{/if}
+
+              <div class="studio-card world-studio-card">
+                <div class="card-subhead">
+                  <div>
+                    <strong>Worlds</strong>
+                    <span>
+                      Named local scene + optics presets. Applying one updates the active Room's
+                      backdrop, accent preset and optical calibration — no network involved.
+                    </span>
+                  </div>
+                  <span class="room-count-pill">{customWorldCount} / {MAX_CUSTOM_WORLDS} custom</span>
+                </div>
+
+                <div class="world-grid" role="group" aria-label="Worlds">
+                  {#each cove.settings.worlds as world (world.id)}
+                    {@const live = worldMatchesLive(
+                      world,
+                      cove.settings.background,
+                      cove.settings.preset
+                    )}
+                    <article class="world-card" class:live aria-label={`${world.name} World`}>
+                      <button
+                        type="button"
+                        class="world-apply"
+                        aria-pressed={live}
+                        onclick={() => cove.applyWorld(world.id)}
+                      >
+                        <span class="sr-only">Apply World: </span>
+                        <span
+                          class="world-swatch"
+                          style="background: {worldSwatch(world)}"
+                          aria-hidden="true"
+                        ></span>
+                        <span class="world-copy">
+                          <span class="world-name-line">
+                            <strong>{world.name}</strong>
+                            {#if live}
+                              <span class="world-live-pill">Live</span>
+                            {/if}
+                          </span>
+                          <span class="world-subtitle">{world.subtitle}</span>
+                          <span class="world-meta">
+                            {world.builtIn ? 'Starter World' : 'Custom World'} · {world.preset} · {worldSceneLabel(
+                              world
+                            )}
+                          </span>
+                        </span>
+                      </button>
+
+                      {#if !world.builtIn}
+                        {#if editingWorldId === world.id}
+                          <form
+                            class="world-rename-form"
+                            onsubmit={(e) => handleRenameWorld(e, world.id)}
+                          >
+                            <input
+                              type="text"
+                              class="studio-input flex-1"
+                              maxlength="40"
+                              autocomplete="off"
+                              aria-label={`Rename ${world.name} World`}
+                              bind:value={worldNameDraft}
+                            />
+                            <button
+                              type="submit"
+                              class="btn-primary"
+                              disabled={!worldNameDraft.trim()}
+                            >
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              class="btn-ghost"
+                              onclick={() => {
+                                editingWorldId = null;
+                                worldNameDraft = '';
+                              }}
+                            >
+                              Cancel
+                            </button>
+                          </form>
+                        {:else}
+                          <div class="world-actions">
+                            <button
+                              type="button"
+                              class="btn-ghost"
+                              aria-label={`Update from current: ${world.name} World`}
+                              onclick={() => cove.recaptureCustomWorld(world.id)}
+                            >
+                              Update from current
+                            </button>
+                            <button
+                              type="button"
+                              class="btn-ghost"
+                              aria-label={`Rename ${world.name} World`}
+                              onclick={() => beginRenameWorld(world)}
+                            >
+                              Rename
+                            </button>
+                            <button
+                              type="button"
+                              class="btn-ghost world-remove-btn"
+                              aria-label={`Remove ${world.name} World`}
+                              onclick={() => (confirmDeleteWorldId = world.id)}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        {/if}
+
+                        {#if confirmDeleteWorldId === world.id}
+                          <div class="world-confirm">
+                            <span>Remove “{world.name}” from this device?</span>
+                            <div class="world-confirm-actions">
+                              <button
+                                type="button"
+                                class="btn-ghost world-danger-btn"
+                                onclick={() => handleDeleteWorld(world.id)}
+                              >
+                                Confirm remove
+                              </button>
+                              <button
+                                type="button"
+                                class="btn-ghost"
+                                onclick={() => (confirmDeleteWorldId = null)}
+                              >
+                                Keep World
+                              </button>
+                            </div>
+                          </div>
+                        {/if}
+                      {/if}
+                    </article>
+                  {/each}
+                </div>
+
+                <form class="world-save-form" onsubmit={handleSaveWorld}>
+                  <label class="sr-only" for="new-world-name">New World name</label>
+                  <input
+                    id="new-world-name"
+                    type="text"
+                    class="studio-input flex-1"
+                    maxlength="40"
+                    autocomplete="off"
+                    placeholder="Name this look (e.g. Morning Harbor)…"
+                    bind:value={newWorldName}
+                  />
+                  <button
+                    type="submit"
+                    class="btn-primary"
+                    disabled={!newWorldName.trim() || customWorldCount >= MAX_CUSTOM_WORLDS}
+                  >
+                    <Icon name="plus" size={13} />
+                    <span>Save Current Look</span>
+                  </button>
+                </form>
+                <p class="room-hint">
+                  Worlds capture bundled 4K scenes, Cloud Sky, gradient or solid canvas plus current
+                  optics and accent preset. Local image uploads stay in Gallery and are never
+                  embedded in a World.
+                </p>
+              </div>
 
               <div class="studio-card">
                 <div class="card-row">
@@ -968,11 +1337,12 @@
                     <strong>Bento Dashboard Columns</strong>
                     <span>Total columns across desktop Bento stage</span>
                   </div>
-                  <div class="seg-group">
+                  <div class="seg-group" role="group" aria-label="Bento columns">
                     {#each [2, 3, 4] as cols}
                       <button
                         type="button"
                         class:active={cove.settings.gridCols === cols}
+                        aria-pressed={cove.settings.gridCols === cols}
                         onclick={() => {
                           cove.settings.gridCols = cols;
                           cove.saveSettings();
@@ -986,14 +1356,35 @@
 
                 <div class="card-row">
                   <div class="row-info">
+                    <strong>Bento Density</strong>
+                    <span>Global breathing room for card padding, gaps and row height · each card can override it</span>
+                  </div>
+                  <div class="seg-group" role="group" aria-label="Global Bento density">
+                    {#each DENSITY_OPTIONS as density}
+                      <button
+                        type="button"
+                        class:active={cove.settings.layoutDensity === density.id}
+                        aria-pressed={cove.settings.layoutDensity === density.id}
+                        title={density.hint}
+                        onclick={() => cove.setGridDensity(density.id)}
+                      >
+                        {density.label}
+                      </button>
+                    {/each}
+                  </div>
+                </div>
+
+                <div class="card-row">
+                  <div class="row-info">
                     <strong>Quick Access Tile Columns</strong>
                     <span>Number of squircle shortcuts per row inside Quick Access</span>
                   </div>
-                  <div class="seg-group">
+                  <div class="seg-group" role="group" aria-label="Quick Access columns">
                     {#each [3, 4, 5, 6] as qcols}
                       <button
                         type="button"
                         class:active={cove.settings.quickLinkCols === qcols}
+                        aria-pressed={cove.settings.quickLinkCols === qcols}
                         onclick={() => {
                           cove.settings.quickLinkCols = qcols;
                           cove.saveSettings();
@@ -1010,7 +1401,10 @@
                 <div class="card-subhead">
                   <div>
                     <strong>Bento Cards, Pinning &amp; Spans</strong>
-                    <span>Pin any card to lock its position while Autonomous CSE adapts the rest</span>
+                    <span>
+                      Layout 2.0 · set each card's column &amp; row span and optional density. Pinned cards keep
+                      their position while Smart Engine adapts the rest.
+                    </span>
                   </div>
                   <button type="button" class="btn-ghost" onclick={() => cove.applySmartBentoShape()}>
                     <span>Order by Rhythm Now</span>
@@ -1020,6 +1414,8 @@
                 <div class="widget-manager-list">
                   {#each sortedWidgets as w, idx (w.id)}
                     {@const meta = WIDGET_META[w.type] || { name: w.type, desc: '', icon: 'grid' }}
+                    {@const cols = effectiveCols(w)}
+                    {@const rows = effectiveRows(w)}
                     <div class="wm-row" class:dimmed={!w.visible}>
                       <div class="wm-left">
                         <span class="wm-ico"><Icon name={meta.icon} size={15} /></span>
@@ -1034,17 +1430,19 @@
                           type="button"
                           class="pin-chip"
                           class:pinned={w.pinned}
+                          aria-pressed={Boolean(w.pinned)}
                           onclick={() => cove.toggleWidgetPin(w.id)}
                           title="Lock card position during autonomous Bento shaping"
                         >
                           {w.pinned ? 'Pinned' : 'Pin'}
                         </button>
 
-                        <div class="seg-group compact" aria-label={`${meta.name} span`}>
+                        <div class="seg-group compact" role="group" aria-label={`${meta.name} size preset`}>
                           {#each ['S', 'M', 'L'] as sz}
                             <button
                               type="button"
                               class:active={w.size === sz}
+                              aria-pressed={w.size === sz}
                               onclick={() => cove.setWidgetSize(w.id, sz as WidgetSize)}
                             >
                               {sz}
@@ -1058,6 +1456,7 @@
                             disabled={idx === 0}
                             onclick={() => cove.moveWidgetOrder(w.id, -1)}
                             title="Move earlier"
+                            aria-label={`Move ${meta.name} earlier`}
                           >
                             ↑
                           </button>
@@ -1066,6 +1465,7 @@
                             disabled={idx === sortedWidgets.length - 1}
                             onclick={() => cove.moveWidgetOrder(w.id, 1)}
                             title="Move later"
+                            aria-label={`Move ${meta.name} later`}
                           >
                             ↓
                           </button>
@@ -1076,6 +1476,79 @@
                           () => cove.toggleWidgetVisibility(w.type),
                           `Toggle ${meta.name}`
                         )}
+                      </div>
+                    </div>
+
+                    <div class="wm-layout-row" role="group" aria-label={`${meta.name} Layout 2.0 controls`}>
+                      <div class="wm-span-group">
+                        <span class="wm-layout-label">Columns</span>
+                        <div class="span-step">
+                          <button
+                            type="button"
+                            disabled={cols <= 1}
+                            aria-label={`Narrow ${meta.name}`}
+                            onclick={() => cove.setWidgetColSpan(w.id, cols - 1)}
+                          >
+                            −
+                          </button>
+                          <span class="wm-step-readout">{cols}</span>
+                          <button
+                            type="button"
+                            disabled={cols >= cove.settings.gridCols}
+                            aria-label={`Widen ${meta.name}`}
+                            onclick={() => cove.setWidgetColSpan(w.id, cols + 1)}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+
+                      <div class="wm-span-group">
+                        <span class="wm-layout-label">Rows</span>
+                        <div class="span-step">
+                          <button
+                            type="button"
+                            disabled={rows <= 1}
+                            aria-label={`Shorten ${meta.name}`}
+                            onclick={() => cove.setWidgetRowSpan(w.id, rows - 1)}
+                          >
+                            −
+                          </button>
+                          <span class="wm-step-readout">{rows}</span>
+                          <button
+                            type="button"
+                            disabled={rows >= 3}
+                            aria-label={`Heighten ${meta.name}`}
+                            onclick={() => cove.setWidgetRowSpan(w.id, rows + 1)}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+
+                      <div class="wm-span-group wm-density-group">
+                        <span class="wm-layout-label">Density</span>
+                        <div class="seg-group compact" role="group" aria-label={`${meta.name} density`}>
+                          <button
+                            type="button"
+                            class:active={!w.density}
+                            aria-pressed={!w.density}
+                            title="Follow the global Bento density"
+                            onclick={() => cove.setWidgetDensity(w.id, undefined)}
+                          >
+                            Auto
+                          </button>
+                          {#each DENSITY_OPTIONS as density}
+                            <button
+                              type="button"
+                              class:active={w.density === density.id}
+                              aria-pressed={w.density === density.id}
+                              onclick={() => cove.setWidgetDensity(w.id, density.id)}
+                            >
+                              {density.label}
+                            </button>
+                          {/each}
+                        </div>
                       </div>
                     </div>
 
@@ -1104,19 +1577,241 @@
           {/if}
 
           <!-- ================================================================
-               5. AUTONOMOUS CSE (COVE SMART ENGINE v4)
+               4B. ROOMS — NAMED LOCAL WORKSPACE CONTEXTS
+               ================================================================ -->
+          {#if showSection('rooms')}
+            <section class="studio-section">
+              {#if qLower}<h3 class="sec-heading">Rooms</h3>{/if}
+
+              <div class="studio-card">
+                <div class="card-subhead">
+                  <div>
+                    <strong>Local Workspace Rooms</strong>
+                    <span>
+                      Each Room remembers its visible Bento cards, Quick Access groups, atmosphere and Focus Sound
+                      mix. Switching captures the current setup first, then restores the target Room. Everything
+                      stays in this browser profile.
+                    </span>
+                  </div>
+                  <span class="room-count-pill">{cove.settings.rooms.length} / 12</span>
+                </div>
+
+                <form class="room-create-form" onsubmit={handleCreateRoom}>
+                  <label class="sr-only" for="new-room-name">New Room name</label>
+                  <input
+                    id="new-room-name"
+                    type="text"
+                    class="studio-input flex-1"
+                    maxlength="40"
+                    autocomplete="off"
+                    placeholder="New Room name (e.g. Research, Evening…)"
+                    bind:value={newRoomName}
+                  />
+                  <button
+                    type="submit"
+                    class="btn-primary"
+                    disabled={!newRoomName.trim() || cove.settings.rooms.length >= 12}
+                  >
+                    <Icon name="plus" size={13} />
+                    <span>Create from current</span>
+                  </button>
+                </form>
+                <p class="room-hint">
+                  New Rooms copy your current cards, Quick Access groups, scenery and sound, then become active.
+                  Press <kbd>R</kbd> on the workspace to cycle through Rooms.
+                </p>
+
+                <div class="room-list">
+                  {#each cove.settings.rooms as room (room.id)}
+                    {@const active = room.id === cove.settings.activeRoomId}
+                    <article class="room-card" class:active aria-label={`${room.name} Room`}>
+                      <div class="room-card-head">
+                        {#if editingRoomId === room.id}
+                          <form class="room-rename-form" onsubmit={(e) => handleRenameRoom(e, room.id)}>
+                            <label class="sr-only" for={`rename-room-${room.id}`}>Rename {room.name}</label>
+                            <input
+                              id={`rename-room-${room.id}`}
+                              type="text"
+                              class="studio-input flex-1"
+                              maxlength="40"
+                              autocomplete="off"
+                              bind:value={roomNameDraft}
+                            />
+                            <button type="submit" class="btn-primary" disabled={!roomNameDraft.trim()}>
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              class="btn-ghost"
+                              onclick={() => {
+                                editingRoomId = null;
+                                roomNameDraft = '';
+                              }}
+                            >
+                              Cancel
+                            </button>
+                          </form>
+                        {:else}
+                          <div class="room-identity">
+                            <span class="room-mark"><Icon name="room" size={16} /></span>
+                            <div class="room-copy">
+                              <div class="room-name-line">
+                                <strong>{room.name}</strong>
+                                {#if active}
+                                  <span class="room-active-pill">Active</span>
+                                {/if}
+                              </div>
+                              <span>
+                                {roomVisibleCount(room)} visible cards · {room.quickLinkGroupIds.length} Quick Access
+                                {room.quickLinkGroupIds.length === 1 ? 'group' : 'groups'}
+                              </span>
+                            </div>
+                          </div>
+                          <div class="room-actions">
+                            {#if !active}
+                              <button
+                                type="button"
+                                class="btn-primary room-switch-btn"
+                                onclick={() => cove.switchRoom(room.id)}
+                              >
+                                Switch
+                              </button>
+                            {/if}
+                            <button
+                              type="button"
+                              class="btn-ghost"
+                              aria-label={`Rename ${room.name}`}
+                              onclick={() => beginRenameRoom(room)}
+                            >
+                              Rename
+                            </button>
+                            <button
+                              type="button"
+                              class="btn-ghost room-remove-btn"
+                              disabled={cove.settings.rooms.length <= 1}
+                              aria-label={`Remove ${room.name}`}
+                              onclick={() => (confirmDeleteRoomId = room.id)}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        {/if}
+                      </div>
+
+                      {#if confirmDeleteRoomId === room.id}
+                        <div class="room-confirm" role="group" aria-label={`Confirm remove ${room.name}`}>
+                          <span>
+                            Remove “{room.name}” from this device?
+                            {#if active && cove.settings.rooms.length > 1}
+                              Cove will switch to the first remaining Room.
+                            {/if}
+                          </span>
+                          <div class="room-confirm-actions">
+                            <button
+                              type="button"
+                              class="btn-ghost room-danger-btn"
+                              onclick={() => handleDeleteRoom(room.id)}
+                            >
+                              Confirm remove
+                            </button>
+                            <button type="button" class="btn-ghost" onclick={() => (confirmDeleteRoomId = null)}>
+                              Keep Room
+                            </button>
+                          </div>
+                        </div>
+                      {/if}
+
+                      <div class="room-summary-grid">
+                        <div class="room-summary">
+                          <span>Atmosphere</span>
+                          <strong>{roomAtmosphereSummary(room)}</strong>
+                        </div>
+                        <div class="room-summary">
+                          <span>Focus Sound</span>
+                          <strong>{roomSoundSummary(room)}</strong>
+                        </div>
+                      </div>
+
+                      <details class="room-detail" open={active}>
+                        <summary>Cards, Quick Access groups &amp; Room setup</summary>
+                        <div class="room-detail-body">
+                          <div class="room-control-block">
+                            <span class="room-control-label">Visible cards in {room.name}</span>
+                            <div class="room-chip-grid">
+                              {#each cove.settings.widgets as widget (widget.id)}
+                                {@const shown = cove.isRoomWidgetVisible(room.id, widget.type)}
+                                <button
+                                  type="button"
+                                  class="room-toggle-chip"
+                                  class:active={shown}
+                                  aria-pressed={shown}
+                                  onclick={() => cove.toggleRoomWidgetVisible(room.id, widget.type)}
+                                >
+                                  <Icon name={shown ? 'check' : 'plus'} size={11} />
+                                  <span>{ROOM_WIDGET_LABELS[widget.type] || widget.type}</span>
+                                </button>
+                              {/each}
+                            </div>
+                          </div>
+
+                          <div class="room-control-block">
+                            <span class="room-control-label">Quick Access groups in {room.name}</span>
+                            <div class="room-chip-grid">
+                              {#each cove.quickLinkGroups as group (group.id)}
+                                {@const included = room.quickLinkGroupIds.includes(group.id)}
+                                <button
+                                  type="button"
+                                  class="room-toggle-chip"
+                                  class:active={included}
+                                  aria-pressed={included}
+                                  onclick={() => cove.toggleRoomQuickLinkGroup(room.id, group.id)}
+                                >
+                                  <Icon name={included ? 'check' : 'plus'} size={11} />
+                                  <span>{group.name}</span>
+                                </button>
+                              {/each}
+                            </div>
+                          </div>
+
+                          <div class="room-detail-foot">
+                            <p>
+                              Atmosphere and Focus Sound are captured from the live workspace when you switch Rooms,
+                              export a backup or save below. The target Room applies its own look and sound on
+                              switch.
+                            </p>
+                            {#if active}
+                              <button
+                                type="button"
+                                class="btn-ghost"
+                                onclick={() => cove.saveCurrentStateToActiveRoom()}
+                              >
+                                Save live look &amp; sound to {room.name}
+                              </button>
+                            {/if}
+                          </div>
+                        </div>
+                      </details>
+                    </article>
+                  {/each}
+                </div>
+              </div>
+            </section>
+          {/if}
+
+          <!-- ================================================================
+               5. SMART ENGINE (ON-DEVICE RHYTHM)
                ================================================================ -->
           {#if showSection('smart')}
             <section class="studio-section">
-              {#if qLower}<h3 class="sec-heading">Autonomous CSE</h3>{/if}
+              {#if qLower}<h3 class="sec-heading">Smart Engine</h3>{/if}
 
               <div class="evolution-hero-card">
                 <div class="evo-top">
                   <div>
                     <span class="evo-eyebrow">
-                      On-Device CSE v4 · {cove.smartStatus.slotLabel}
+                      On-device Smart Engine · {cove.smartStatus.slotLabel}
                     </span>
-                    <h3>Autonomous Workspace Intelligence</h3>
+                    <h2>Adaptive Workspace Intelligence</h2>
                     <p>
                       {cove.smartMemory.totalSignals} local signals · 14-day recency decay · 2nd-order workflow chains · 0 cloud calls
                     </p>
@@ -1169,7 +1864,7 @@
                 <div class="card-row">
                   <div class="row-info">
                     <strong>Whisper Mode (Invisible UI)</strong>
-                    <span>Hides all CSE badges, orbs, and stage labels from the workspace so intelligence stays invisible</span>
+                    <span>Hides all Smart Engine badges, orbs, and stage labels from the workspace so intelligence stays invisible</span>
                   </div>
                   {@render switchControl(
                     cove.settings.smartEngine.whisperMode,
@@ -1199,7 +1894,7 @@
                 <div class="card-row">
                   <div class="row-info">
                     <strong>Autonomous Circadian 4K Scene Harmony</strong>
-                    <span>Transitions wallpapers naturally across Dawn, Morning, Afternoon, Evening &amp; Night</span>
+                    <span>Transitions Plan-room wallpapers across Dawn, Morning, Afternoon, Evening &amp; Night; other Rooms keep their saved scene</span>
                   </div>
                   {@render switchControl(
                     cove.settings.smartEngine.autoEvolveScene,
@@ -1329,7 +2024,7 @@
           {/if}
 
           <!-- ================================================================
-               6. FUNCTIONAL NEURAL SOUND ENGINE
+               6. FOCUS SOUND ENGINE
                ================================================================ -->
           {#if showSection('sound')}
             <section class="studio-section">
@@ -1449,6 +2144,7 @@
                   </div>
                   <input
                     type="range"
+                    aria-label="Master acoustic gain"
                     min="0.05"
                     max="1"
                     step="0.02"
@@ -1618,7 +2314,7 @@
                     type="url"
                     class="studio-input flex-1"
                     bind:value={newEngineUrl}
-                    placeholder="https://kagi.com/search?q={q}"
+                    placeholder={'https://kagi.com/search?q={q}'}
                     required
                   />
                   <button type="submit" class="btn-primary">
@@ -1649,11 +2345,11 @@
                 <div class="card-row">
                   <div class="row-info">
                     <strong>Time-Aware Context Mode</strong>
-                    <span>Auto mode combines your fallback schedule with Autonomous CSE boundary learning</span>
+                    <span>Auto mode combines your fallback schedule with Smart Engine boundary learning</span>
                   </div>
                   <div class="seg-group">
                     {#each [
-                      { id: 'auto', label: 'Autonomous Auto' },
+                      { id: 'auto', label: 'Smart Auto' },
                       { id: 'work', label: 'Pin Work' },
                       { id: 'personal', label: 'Pin Personal' }
                     ] as tm}
@@ -1699,6 +2395,7 @@
                     <input
                       type="number"
                       class="studio-input w-20"
+                      aria-label="Work hours start"
                       min="0"
                       max="23"
                       bind:value={cove.settings.timeAware.workStartHour}
@@ -1708,6 +2405,7 @@
                     <input
                       type="number"
                       class="studio-input w-20"
+                      aria-label="Work hours end"
                       min="0"
                       max="23"
                       bind:value={cove.settings.timeAware.workEndHour}
@@ -1727,17 +2425,21 @@
                     <input
                       type="number"
                       class="studio-input w-20"
+                      aria-label="Focus sprint minutes"
                       min="5"
                       max="120"
                       bind:value={cove.settings.focus.workMinutes}
                       onchange={() => {
-                        cove.resetFocus();
+                        // Changing the configured sprint length resets the timer but
+                        // is not an abandoned session, so don't log a focus_abort signal.
+                        cove.resetFocus(false);
                         cove.saveSettings();
                       }}
                     />
                     <input
                       type="number"
                       class="studio-input w-20"
+                      aria-label="Short break minutes"
                       min="1"
                       max="30"
                       bind:value={cove.settings.focus.breakMinutes}
@@ -1746,6 +2448,7 @@
                     <input
                       type="number"
                       class="studio-input w-20"
+                      aria-label="Long break minutes"
                       min="5"
                       max="60"
                       bind:value={cove.settings.focus.longBreakMinutes}
@@ -1820,6 +2523,7 @@
                   </div>
                   <input
                     type="range"
+                    aria-label="Stale tab threshold in hours"
                     min="1"
                     max="12"
                     step="1"
@@ -1829,6 +2533,169 @@
                       cove.refreshTabs();
                     }}
                   />
+                </div>
+              </div>
+            </section>
+          {/if}
+
+          <!-- ================================================================
+               8b. COVE MIND (OPTIONAL, OFF BY DEFAULT)
+               ================================================================ -->
+          {#if showSection('mind')}
+            <section class="studio-section">
+              {#if qLower}<h3 class="sec-heading">Cove Mind</h3>{/if}
+
+              <div class="studio-card">
+                <div class="card-subhead">
+                  <div>
+                    <strong>Optional Assistant Bridge</strong>
+                    <span>
+                      Cove ships with no AI provider, model, or key. Everything below is opt-in and
+                      nothing is sent until you press Ask in the Cove Mind dialog.
+                    </span>
+                  </div>
+                  <span class="pill" class:pill-ok={mindConfigured}>{mindConfigured ? 'Ready' : 'Off / not configured'}</span>
+                </div>
+
+                <div class="card-row">
+                  <div class="row-info">
+                    <strong>Enable Cove Mind</strong>
+                    <span>
+                      Adds explicit Summarize, Action checklist, and Follow-up questions actions
+                      using your own OpenAI-compatible endpoint.
+                    </span>
+                  </div>
+                  {@render switchControl(
+                    cove.settings.mind.enabled,
+                    () => {
+                      void cove.updateMindSettings({ enabled: !cove.settings.mind.enabled });
+                    },
+                    'Enable Cove Mind'
+                  )}
+                </div>
+
+                <div class="card-row mind-field-row">
+                  <div class="row-info">
+                    <strong>Chat-completions endpoint</strong>
+                    <span>HTTPS required; plain HTTP is accepted only for localhost / 127.0.0.1 / [::1]. Credentials in the URL are rejected.</span>
+                  </div>
+                  <input
+                    type="url"
+                    class="studio-input w-72"
+                    aria-label="Cove Mind endpoint URL"
+                    placeholder="https://api.example.com/v1/chat/completions"
+                    value={cove.settings.mind.endpoint}
+                    onchange={(e) => {
+                      void cove.updateMindSettings({ endpoint: e.currentTarget.value });
+                    }}
+                  />
+                </div>
+                {#if mindEndpointInvalid}
+                  <p class="mind-warning" role="alert">
+                    That endpoint is not allowed. Use an HTTPS URL, or an HTTP URL on localhost /
+                    127.0.0.1 / [::1], with no username or password.
+                  </p>
+                {/if}
+
+                <div class="card-row mind-field-row">
+                  <div class="row-info">
+                    <strong>Model name</strong>
+                    <span>Sent verbatim as the “model” field of your chosen provider.</span>
+                  </div>
+                  <input
+                    type="text"
+                    class="studio-input w-56"
+                    aria-label="Cove Mind model name"
+                    placeholder="e.g. your-provider-model"
+                    value={cove.settings.mind.model}
+                    onchange={(e) => {
+                      void cove.updateMindSettings({ model: e.currentTarget.value });
+                    }}
+                  />
+                </div>
+
+                <div class="card-row mind-field-row">
+                  <div class="row-info">
+                    <strong>Provider API key (session only)</strong>
+                    <span>
+                      Kept in memory and this tab's sessionStorage; never written to settings,
+                      JSON backups, or exports. Leave blank for local endpoints that need no key.
+                    </span>
+                  </div>
+                  <div class="mind-key-wrap">
+                    <input
+                      type="password"
+                      class="studio-input w-64"
+                      aria-label="Provider API key for this session"
+                      autocomplete="off"
+                      spellcheck="false"
+                      placeholder="Session-only key"
+                      value={cove.mindApiKey}
+                      oninput={(e) => cove.setMindApiKey(e.currentTarget.value)}
+                    />
+                    {#if cove.mindApiKey}
+                      <button
+                        type="button"
+                        class="btn-ghost"
+                        onclick={() => cove.setMindApiKey('')}
+                      >
+                        Clear key
+                      </button>
+                    {/if}
+                  </div>
+                </div>
+
+                <div class="card-row">
+                  <div class="row-info">
+                    <strong>Use Cove Mind in a dialog</strong>
+                    <span>
+                      Pick an open article, saved article, local note, or pasted text. Cove shows
+                      the reply first and asks for confirmation before writing anything to Notes.
+                    </span>
+                  </div>
+                  <div class="hour-pair">
+                    <button
+                      type="button"
+                      class="btn-primary"
+                      onclick={() => {
+                        cove.settingsOpen = false;
+                        cove.mindModalOpen = true;
+                      }}
+                    >
+                      Open Cove Mind
+                    </button>
+                  </div>
+                </div>
+
+                <div class="mind-privacy-note">
+                  <strong>What leaves this device?</strong>
+                  <p>
+                    Only when you press Ask: the selected source text (trimmed to 12,000 characters
+                    and wrapped with untrusted-data markers), your task instruction, and the model
+                    name are sent directly from this page to your configured endpoint. If you add a
+                    key, it is sent as a Bearer Authorization header to that endpoint only.
+                  </p>
+                  <p>
+                    Web content and model replies are treated as untrusted. Cove does not auto-run
+                    actions, browse, or save replies without a separate confirmation click.
+                  </p>
+                </div>
+              </div>
+
+              <div class="studio-card">
+                <div class="ledger-grid">
+                  <div class="ledger-box">
+                    <span>Cove Mind Requests This Session</span>
+                    <strong>{cove.networkLedger.mind}</strong>
+                  </div>
+                  <div class="ledger-box ok">
+                    <span>Default Network Calls</span>
+                    <strong>0 (Off by default)</strong>
+                  </div>
+                  <div class="ledger-box ok">
+                    <span>Built-in Model / Key</span>
+                    <strong>None</strong>
+                  </div>
                 </div>
               </div>
             </section>
@@ -1855,7 +2722,7 @@
                     <strong>0 (Hardcoded)</strong>
                   </div>
                   <div class="ledger-box ok">
-                    <span>Autonomous CSE Cloud Calls</span>
+                    <span>Smart Engine Network Calls</span>
                     <strong>0 (100% Local)</strong>
                   </div>
                   <div class="ledger-box">
@@ -1873,6 +2740,10 @@
                   <div class="ledger-box">
                     <span>RSS Feed Refreshes</span>
                     <strong>{cove.networkLedger.rss}</strong>
+                  </div>
+                  <div class="ledger-box">
+                    <span>Cove Mind Requests (opt-in)</span>
+                    <strong>{cove.networkLedger.mind}</strong>
                   </div>
                 </div>
 
@@ -2018,7 +2889,7 @@
                 <div class="card-subhead">
                   <div>
                     <strong>Portable Local Data &amp; Bookmarks</strong>
-                    <span>Own 100% of your preferences, CSE memory, notes, and offline articles</span>
+                    <span>Own 100% of your preferences, Smart Engine memory, notes, and offline articles</span>
                   </div>
                 </div>
 
@@ -2127,8 +2998,8 @@
                   <div class="sc-item"><span>Full-Page Settings</span><kbd class="kbd">,</kbd></div>
                   <div class="sc-item"><span>Focus Search Bar</span><kbd class="kbd">/</kbd></div>
                   <div class="sc-item"><span>Sound Sanctuary</span><kbd class="kbd">M</kbd></div>
-                  <div class="sc-item"><span>CSE Rhythm Inspector</span><kbd class="kbd">⌘J</kbd></div>
-                  <div class="sc-item"><span>Switch Stages</span><kbd class="kbd">1–4</kbd></div>
+                  <div class="sc-item"><span>Smart Engine Inspector</span><kbd class="kbd">⌘J</kbd></div>
+                  <div class="sc-item"><span>Switch Stages</span><kbd class="kbd">1–5</kbd></div>
                 </div>
               </div>
 
@@ -2136,7 +3007,7 @@
                 <div class="card-row">
                   <div class="row-info">
                     <strong>Factory Reset Cove v{cove.currentVersion}</strong>
-                    <span>Wipes local preferences, notes, offline articles, and CSE memory</span>
+                    <span>Wipes local preferences, notes, offline articles, and Smart Engine memory</span>
                   </div>
                   {#if !confirmReset}
                     <button type="button" class="btn-ghost danger-txt" onclick={() => (confirmReset = true)}>
@@ -2267,6 +3138,11 @@
     background: transparent;
     font-size: 0.9rem;
     color: var(--text-primary);
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .rail-search input::-webkit-search-cancel-button {
+    display: none;
   }
   .clear-q {
     display: grid;
@@ -2644,9 +3520,72 @@
     border-color: var(--accent);
   }
   .w-48 { width: 195px; }
+  .w-56 { width: 230px; }
+  .w-64 { width: 260px; max-width: 100%; }
+  .w-72 { width: 310px; max-width: 100%; }
   .w-28 { width: 92px; }
   .w-20 { width: 70px; text-align: center; }
   .flex-1 { flex: 1; min-width: 160px; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: var(--r-pill);
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--text-muted);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-subtle);
+  }
+  .pill.pill-ok {
+    color: var(--accent-text);
+    background: var(--accent-soft);
+    border-color: color-mix(in oklch, var(--accent) 40%, transparent);
+  }
+  .mind-field-row {
+    align-items: flex-start;
+  }
+  .mind-key-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .mind-warning {
+    margin: 0 0 10px;
+    padding: 8px 11px;
+    border-radius: var(--r-sm);
+    background: color-mix(in oklch, var(--status-danger, #ff7b7b) 14%, transparent);
+    border: 1px solid color-mix(in oklch, var(--status-danger, #ff7b7b) 38%, transparent);
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--text-primary);
+  }
+  .mind-privacy-note {
+    margin-top: 10px;
+    padding: 11px 13px;
+    border-radius: var(--r-md);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-subtle);
+  }
+  .mind-privacy-note strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.84rem;
+    color: var(--text-primary);
+  }
+  .mind-privacy-note p {
+    margin: 0 0 5px;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+  .mind-privacy-note p:last-child {
+    margin-bottom: 0;
+  }
 
   .seg-group {
     display: inline-flex;
@@ -2688,6 +3627,150 @@
     background: var(--accent-soft);
     color: var(--accent-text);
     font-weight: 600;
+  }
+
+  /* Studio Worlds */
+  .world-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 4px 0 8px;
+  }
+  .world-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px;
+    border-radius: var(--r-row);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-subtle);
+    transition: border-color var(--dur-fast) var(--ease-calm),
+      box-shadow var(--dur-fast) var(--ease-calm);
+  }
+  .world-card.live {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .world-apply {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    padding: 2px;
+    border-radius: var(--r-sm);
+    text-align: left;
+    color: inherit;
+  }
+  .world-apply:hover .world-swatch {
+    transform: scale(1.04);
+  }
+  .world-apply:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .world-swatch {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    flex-shrink: 0;
+    background-size: cover;
+    background-position: center;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    transition: transform var(--dur-fast) var(--ease-calm);
+  }
+  .world-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+  }
+  .world-name-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .world-name-line strong {
+    font-size: 0.9rem;
+    font-weight: 640;
+    color: var(--text-primary);
+  }
+  .world-live-pill {
+    padding: 1px 6px;
+    border-radius: var(--r-pill);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    font-weight: 650;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .world-subtitle {
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: var(--text-secondary);
+  }
+  .world-meta {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+  .world-actions,
+  .world-rename-form,
+  .world-confirm-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .world-rename-form {
+    flex: 1;
+  }
+  .world-actions .btn-ghost,
+  .world-rename-form .btn-primary,
+  .world-rename-form .btn-ghost,
+  .world-confirm .btn-ghost {
+    padding: 4px 8px;
+    font-size: 0.72rem;
+  }
+  .world-remove-btn:hover {
+    color: var(--status-danger);
+    border-color: color-mix(in srgb, var(--status-danger) 45%, var(--border-subtle));
+  }
+  .world-rename-form .btn-primary:disabled,
+  .world-save-form .btn-primary:disabled {
+    background: var(--surface-row);
+    color: var(--text-muted);
+    box-shadow: none;
+    cursor: not-allowed;
+    filter: none;
+  }
+  .world-confirm {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 7px 9px;
+    border-radius: var(--r-sm);
+    background: color-mix(in srgb, var(--status-danger) 12%, var(--surface-row));
+    border: 1px solid color-mix(in srgb, var(--status-danger) 42%, var(--border-subtle));
+    font-size: 0.76rem;
+    color: var(--text-primary);
+  }
+  .world-danger-btn {
+    color: var(--status-danger);
+  }
+  .world-save-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 6px 0 4px;
   }
 
   /* 4K Scene Grid */
@@ -2862,6 +3945,373 @@
     padding: 4px 12px 10px;
   }
 
+  /* Layout 2.0 per-card controls */
+  .wm-layout-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin: -2px 0 2px;
+    padding: 9px 13px 11px;
+    border-radius: var(--r-row);
+    background: var(--surface-subtle);
+    border: 1px dashed var(--border-subtle);
+  }
+  .wm-span-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .wm-density-group {
+    margin-left: auto;
+  }
+  .wm-layout-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 650;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .span-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 9px;
+    background: var(--surface-row);
+    border: 1px solid var(--border-subtle);
+  }
+  .span-step button {
+    width: 23px;
+    height: 23px;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+    line-height: 1;
+    color: var(--text-secondary);
+    background: var(--surface-subtle);
+  }
+  .span-step button:hover:not(:disabled) {
+    color: var(--text-primary);
+    background: var(--surface-hover);
+  }
+  .span-step button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .wm-step-readout {
+    min-width: 18px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 650;
+    color: var(--text-primary);
+  }
+
+  /* Rooms */
+  .room-count-pill {
+    padding: 4px 11px;
+    border-radius: var(--r-pill);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .room-create-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 12px 0 8px;
+  }
+  .room-create-form .btn-primary:disabled,
+  .room-rename-form .btn-primary:disabled {
+    background: var(--surface-row);
+    color: var(--text-muted);
+    box-shadow: none;
+    cursor: not-allowed;
+    filter: none;
+  }
+  .room-hint {
+    margin: 0 0 12px;
+    font-size: 0.78rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+  .room-hint kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 5px;
+    background: var(--surface-row);
+    border: 1px solid var(--border-subtle);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+  }
+  .room-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 4px 0 10px;
+  }
+  .room-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 13px 14px;
+    border-radius: var(--r-row);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-subtle);
+    transition: border-color var(--dur-fast) var(--ease-calm), box-shadow var(--dur-fast) var(--ease-calm);
+  }
+  .room-card.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .room-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .room-identity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+  }
+  .room-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    background: var(--surface-row);
+    color: var(--accent-text);
+    border: 1px solid var(--border-subtle);
+  }
+  .room-card.active .room-mark {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+  .room-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .room-name-line {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .room-name-line strong {
+    font-size: 0.95rem;
+    font-weight: 640;
+    color: var(--text-primary);
+  }
+  .room-copy > span {
+    font-size: 0.77rem;
+    color: var(--text-muted);
+  }
+  .room-active-pill {
+    padding: 2px 8px;
+    border-radius: var(--r-pill);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .room-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .room-switch-btn {
+    padding: 6px 12px;
+    font-size: 0.8rem;
+  }
+  .room-actions .btn-ghost {
+    padding: 6px 10px;
+    font-size: 0.78rem;
+  }
+  .room-actions .btn-ghost:disabled {
+    color: var(--text-muted);
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  .room-remove-btn:hover:not(:disabled),
+  .room-danger-btn {
+    color: var(--status-danger);
+    border-color: color-mix(in srgb, var(--status-danger) 45%, var(--border-subtle));
+  }
+  .room-rename-form {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    flex-wrap: wrap;
+  }
+  .room-confirm {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    border-radius: var(--r-sm);
+    background: color-mix(in srgb, var(--status-danger) 12%, var(--surface-row));
+    border: 1px solid color-mix(in srgb, var(--status-danger) 42%, var(--border-subtle));
+    font-size: 0.8rem;
+    color: var(--text-primary);
+  }
+  .room-confirm-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .room-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .room-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    border-radius: var(--r-sm);
+    background: var(--surface-row);
+    min-width: 0;
+  }
+  .room-summary span {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 650;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .room-summary strong {
+    font-size: 0.79rem;
+    font-weight: 580;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+  }
+  .room-detail {
+    border-radius: var(--r-sm);
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-row);
+  }
+  .room-detail summary {
+    padding: 9px 11px;
+    cursor: pointer;
+    font-size: 0.81rem;
+    font-weight: 590;
+    color: var(--text-secondary);
+    border-radius: var(--r-sm);
+  }
+  .room-detail summary:hover {
+    color: var(--text-primary);
+  }
+  .room-detail[open] summary {
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+  }
+  .room-detail-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 11px;
+  }
+  .room-control-block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .room-control-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+  .room-chip-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .room-toggle-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    border-radius: var(--r-pill);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 560;
+    transition: background var(--dur-fast) var(--ease-calm), color var(--dur-fast) var(--ease-calm),
+      border-color var(--dur-fast) var(--ease-calm);
+  }
+  .room-toggle-chip:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+  .room-toggle-chip.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-text);
+    font-weight: 640;
+  }
+  .room-detail-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 4px;
+  }
+  .room-detail-foot p {
+    margin: 0;
+    flex: 1;
+    min-width: 200px;
+    font-size: 0.74rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+  .room-detail-foot .btn-ghost {
+    padding: 6px 10px;
+    font-size: 0.76rem;
+  }
+
+  @media (max-width: 860px) {
+    .room-summary-grid {
+      grid-template-columns: 1fr;
+    }
+    .wm-density-group {
+      margin-left: 0;
+    }
+  }
+
   /* Evolution Hero Card */
   .evolution-hero-card {
     border-radius: var(--r-card);
@@ -2890,7 +4340,7 @@
     letter-spacing: 0.06em;
     color: var(--accent-text);
   }
-  .evo-top h3 {
+  .evo-top h2 {
     margin: 3px 0 4px;
     font-size: 1.25rem;
     font-weight: 650;
@@ -3194,6 +4644,7 @@
       padding-right: 18px;
     }
     .scene-gallery,
+    .world-grid,
     .font-pair-grid,
     .autonomy-tier-grid,
     .slider-grid,
