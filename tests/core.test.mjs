@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { gzipSync } from 'node:zlib';
+import { analyzeBundle } from '../scripts/budget-lib.mjs';
 
 const root = join(import.meta.dirname, '..');
 
@@ -30,7 +30,7 @@ function walkFiles(dir) {
   return out;
 }
 
-test('MV3 Chrome manifest, CSP, 8 local scenic wallpapers, and <170 KB code budget', () => {
+test('MV3 Chrome manifest, CSP, 8 local scenic wallpapers, and split code budgets', () => {
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   assert.match(pkg.version, /^\d+\.\d+\.\d+$/, 'package.json must have a semver version');
 
@@ -45,6 +45,33 @@ test('MV3 Chrome manifest, CSP, 8 local scenic wallpapers, and <170 KB code budg
   assert.equal(
     manifest.content_security_policy.extension_pages,
     "script-src 'self'; object-src 'self'"
+  );
+
+  // Least-privilege regression: permissions must match what the source uses.
+  // `sessions` and `bookmarks` were dropped because Cove stores sessions locally
+  // and imports bookmarks from a user-picked HTML file.
+  assert.deepEqual(
+    [...manifest.permissions].sort(),
+    [
+      'alarms',
+      'contextMenus',
+      'declarativeNetRequest',
+      'declarativeNetRequestWithHostAccess',
+      'storage',
+      'tabGroups',
+      'tabs'
+    ]
+  );
+  const firefoxManifest = JSON.parse(readFileSync(join(root, 'manifest.firefox.json'), 'utf8'));
+  assert.deepEqual(
+    [...firefoxManifest.permissions].sort(),
+    [...manifest.permissions].sort(),
+    'Chrome and Firefox manifests should request the same permissions'
+  );
+  assert.deepEqual(
+    firefoxManifest.host_permissions,
+    manifest.host_permissions,
+    'Chrome and Firefox manifests should request the same host permissions'
   );
 
   // Ensure zero inline scripts in dist/index.html and dist/blocked.html (required for MV3 CSP)
@@ -71,18 +98,36 @@ test('MV3 Chrome manifest, CSP, 8 local scenic wallpapers, and <170 KB code budg
     );
   }
 
-  // Verify total JS + CSS gzipped bundle stays under the 170 KB CI budget (excluding background images)
-  const assetFiles = readdirSync(join(root, 'dist', 'assets'));
-  let gzipBytes = 0;
-  for (const f of assetFiles) {
-    if (f.endsWith('.js') || f.endsWith('.css')) {
-      gzipBytes += gzipSync(readFileSync(join(root, 'dist', 'assets', f))).byteLength;
-    }
-  }
-  gzipBytes += gzipSync(readFileSync(join(root, 'dist', 'background.js'))).byteLength;
+  // Verify split bundle budgets from the Vite manifest: initial new-tab path,
+  // each lazy surface, background worker, and total runtime JS + CSS.
+  const report = analyzeBundle(join(root, 'dist'));
   assert.ok(
-    gzipBytes < 170 * 1024,
-    `JS+CSS gzipped bundle (${Math.round(gzipBytes / 1024)} KB) must remain < 170 KB`
+    report.ok,
+    `Bundle budget failed:\n${report.failures.join('\n')}`
+  );
+  assert.deepEqual(
+    report.lazySurfaces.map((surface) => surface.name).sort(),
+    [
+      'CommandPalette',
+      'CoveNewsModal',
+      'DiscoverFeed',
+      'DockToolsPanel',
+      'EditModeBar',
+      'FocusReviewModal',
+      'LibraryModal',
+      'MindModal',
+      'OnboardingModal',
+      'QuickCaptureModal',
+      'SettingsStudio',
+      'SidekickPanel',
+      'SmartEngineModal',
+      'SoundMixerPopover',
+      'StudioGallery',
+      'TabSessionsModal',
+      'library',
+      'mind'
+    ],
+    'Heavy surfaces must stay behind dynamic imports'
   );
 
   // Verify Chrome and Firefox zip bundles exist
@@ -96,7 +141,7 @@ test('MV3 Chrome manifest, CSP, 8 local scenic wallpapers, and <170 KB code budg
   );
 });
 
-test('Zero-Mock Audit, Precision Typography, Autonomous CSE v4 & Complete Full-Page Settings', () => {
+test('Zero-Mock Audit, Precision Typography, Smart Engine v4 & Complete Full-Page Settings', () => {
   assert.ok(
     !existsSync(join(root, 'src', 'newtab', 'components', 'BrowserSimDrawer.svelte')),
     'BrowserSimDrawer.svelte must not exist'
@@ -127,16 +172,18 @@ test('Zero-Mock Audit, Precision Typography, Autonomous CSE v4 & Complete Full-P
     'SettingsStudio.svelte must display the live extension version'
   );
 
-  // Verify all 10 complete settings sections exist
+  // Verify all 12 complete settings sections exist
   for (const sec of [
     "'general'",
     "'typography'",
     "'appearance'",
     "'layout'",
+    "'rooms'",
     "'smart'",
     "'sound'",
     "'search'",
     "'focus'",
+    "'mind'",
     "'privacy'",
     "'data'"
   ]) {
@@ -175,21 +222,21 @@ test('Zero-Mock Audit, Precision Typography, Autonomous CSE v4 & Complete Full-P
     }
   }
 
-  // Verify Autonomous CSE v4 + Whisper Mode + Neural Sound Engine
+  // Verify Smart Engine v4 + Whisper Mode + Focus Sound Engine
   const defaultsSrc = readFileSync(join(root, 'src', 'lib', 'defaults.ts'), 'utf8');
   assert.ok(defaultsSrc.includes('streakDays: 0'), 'Focus streak must start honestly at 0');
-  assert.ok(defaultsSrc.includes("autonomyMode: 'autonomous'"), 'Full Autonomous CSE must be default');
-  assert.ok(defaultsSrc.includes('whisperMode: true'), 'CSE Whisper Mode must be enabled by default');
+  assert.ok(defaultsSrc.includes("autonomyMode: 'autonomous'"), 'Smart Engine adaptive mode must be the default');
+  assert.ok(defaultsSrc.includes('whisperMode: true'), 'Smart Engine Whisper Mode must be enabled by default');
 
   const smartSrc = readFileSync(join(root, 'src', 'lib', 'smart-engine.ts'), 'utf8');
-  assert.ok(smartSrc.includes('version: 4'), 'Autonomous CSE v4 schema must be active');
+  assert.ok(smartSrc.includes('version: 4'), 'Smart Engine v4 schema must be active');
   assert.ok(smartSrc.includes('biTransitionMatrix'), '2nd-order Markov chains must be active');
   assert.ok(smartSrc.includes('applyAutonomousDecay'), '14-day recency half-life decay must be active');
-  assert.ok(smartSrc.includes('inferAutonomousContext'), 'Autonomous Work/Personal boundary learning must exist');
-  assert.ok(smartSrc.includes('getAutonomousCircadianSceneIndex'), 'Autonomous circadian 4K scene harmony must exist');
+  assert.ok(smartSrc.includes('inferAutonomousContext'), 'Work/Personal boundary learning must exist');
+  assert.ok(smartSrc.includes('getAutonomousCircadianSceneIndex'), 'Circadian 4K scene harmony must exist');
 
   const audioSrc = readFileSync(join(root, 'src', 'lib', 'audio.ts'), 'utf8');
-  assert.ok(audioSrc.includes('NEURAL_MODES'), 'Functional Neural Sound modes must exist');
+  assert.ok(audioSrc.includes('NEURAL_MODES'), 'Focus Sound modes must exist');
   assert.ok(audioSrc.includes('sampleSpectrum'), 'Real-time AnalyserNode spectrum sampling must exist');
 
   // Verify Dark Mode Default + Standalone Full-Page Discover + Multi-Tier IndexedDB News Cache
@@ -241,4 +288,97 @@ test('Zero-Mock Audit, Precision Typography, Autonomous CSE v4 & Complete Full-P
     existsSync(join(root, 'src', 'newtab', 'components', 'CoveNewsModal.svelte')),
     'CoveNewsModal.svelte must exist'
   );
+});
+
+test('Cove Everywhere PWA companion builds separately and never leaks into extension archives', () => {
+  const everywhereRoot = join(root, 'dist-everywhere');
+  for (const rel of [
+    'index.html',
+    'everywhere.webmanifest',
+    'sw.js',
+    'icons/icon192.png',
+    'icons/icon512.png'
+  ]) {
+    assert.ok(existsSync(join(everywhereRoot, rel)), `dist-everywhere/${rel} must exist`);
+  }
+
+  // Extension dist stays PWA-free.
+  for (const rel of ['sw.js', 'everywhere.webmanifest', 'icons/icon192.png', 'icons/icon512.png']) {
+    assert.ok(!existsSync(join(root, 'dist', rel)), `extension dist must not include ${rel}`);
+  }
+
+  const webManifest = JSON.parse(
+    readFileSync(join(everywhereRoot, 'everywhere.webmanifest'), 'utf8')
+  );
+  assert.equal(webManifest.display, 'standalone');
+  assert.equal(webManifest.start_url, '/');
+  assert.equal(webManifest.scope, '/');
+  assert.deepEqual(
+    webManifest.icons.map((icon) => icon.sizes).sort(),
+    ['192x192', '512x512']
+  );
+
+  const indexHtml = readFileSync(join(everywhereRoot, 'index.html'), 'utf8');
+  assert.ok(indexHtml.includes('rel="manifest" href="/everywhere.webmanifest"'));
+  assert.ok(!/https?:\/\//i.test(indexHtml), 'Everywhere shell must not reference remote URLs');
+  const scripts = [...indexHtml.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+  for (const match of scripts) {
+    assert.equal(match[1].trim(), '', 'Everywhere index.html must not use inline scripts');
+  }
+
+  const sw = readFileSync(join(everywhereRoot, 'sw.js'), 'utf8');
+  assert.match(sw, /const CACHE_NAME = "cove-everywhere-[a-f0-9]{8,}"/);
+  assert.ok(sw.includes('self.skipWaiting()') && sw.includes('self.clients.claim()'));
+  assert.ok(sw.includes('url.origin !== self.location.origin'));
+  assert.ok(sw.includes("caches.match('/index.html', { ignoreVary: true })"));
+  assert.ok(sw.includes('caches.match(request, { ignoreVary: true })'));
+  const precacheMatch = sw.match(/const PRECACHE_URLS = (\[[^\]]*\]);/);
+  assert.ok(precacheMatch, 'sw.js must declare PRECACHE_URLS');
+  const precache = JSON.parse(precacheMatch[1]);
+  assert.ok(precache.includes('/index.html'));
+  assert.ok(precache.includes('/everywhere.webmanifest'));
+  assert.ok(precache.includes('/icons/icon192.png'));
+  assert.ok(precache.includes('/icons/icon512.png'));
+  assert.ok(precache.some((url) => /^\/assets\/.+\.js$/.test(url)));
+  assert.ok(precache.some((url) => /^\/assets\/.+\.css$/.test(url)));
+  assert.ok(precache.some((url) => /^\/fonts\/.+\.woff2$/.test(url)));
+  for (const url of precache) {
+    assert.ok(url.startsWith('/') && !url.startsWith('//'), `precache URL must be root-relative: ${url}`);
+    assert.ok(
+      existsSync(join(everywhereRoot, url.replace(/^\//, ''))),
+      `precached file must exist: ${url}`
+    );
+  }
+
+  // Everywhere reuses the shared validators, migrations, storage keys, and
+  // CoveFullExport format rather than inventing a second data model.
+  const everywhereLib = readFileSync(join(root, 'src', 'lib', 'everywhere.ts'), 'utf8');
+  for (const token of [
+    "from './validation.ts'",
+    "from './migrations.ts'",
+    'BACKUP_SCHEMA_VERSION',
+    'parseEverywhereImport',
+    'buildEverywhereExport',
+    'CoveFullExport'
+  ]) {
+    assert.ok(everywhereLib.includes(token), `everywhere.ts must reuse ${token}`);
+  }
+  const everywhereStore = readFileSync(
+    join(root, 'src', 'everywhere', 'store.svelte.ts'),
+    'utf8'
+  );
+  for (const token of ['storageGet', 'storageSet', 'idbGetReadLater', 'idbSaveAllReadLater', 'parseEverywhereImport']) {
+    assert.ok(everywhereStore.includes(token), `Everywhere store must reuse ${token}`);
+  }
+  const reader = readFileSync(
+    join(root, 'src', 'everywhere', 'components', 'ReadLaterReader.svelte'),
+    'utf8'
+  );
+  assert.ok(reader.includes('SafeHtml'), 'Everywhere reader must render cached HTML through SafeHtml');
+
+  // Budget analysis includes the Everywhere entry cap and total runtime.
+  const report = analyzeBundle(join(root, 'dist'), join(root, 'dist-everywhere'));
+  assert.ok(report.ok, `Bundle budget failed:\n${report.failures.join('\n')}`);
+  assert.ok(report.everywhereEntryKb > 0 && report.everywhereEntryKb <= 45);
+  assert.ok(report.everywhereTotalKb >= report.everywhereEntryKb);
 });
