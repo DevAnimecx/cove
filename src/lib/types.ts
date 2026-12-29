@@ -1,6 +1,17 @@
 export type ThemeMode = 'system' | 'dark' | 'light';
 export type ThemePreset = 'cobalt' | 'harbor' | 'nordic' | 'cedar' | 'dusk';
-export type LayoutMode = 'dashboard' | 'discover' | 'ambient' | 'focus' | 'minimal' | 'blank';
+export type TabGroupColor =
+  | 'grey'
+  | 'blue'
+  | 'red'
+  | 'yellow'
+  | 'green'
+  | 'pink'
+  | 'purple'
+  | 'cyan'
+  | 'orange';
+export type LayoutMode = 'dashboard' | 'discover' | 'ambient' | 'stillwater' | 'focus' | 'minimal' | 'blank';
+export type GridDensity = 'airy' | 'balanced' | 'compact';
 export type ClockFaceStyle = 'editorial' | 'serif' | 'segmented' | 'bold';
 export type FontPairId = 'swiss' | 'editorial' | 'humanist' | 'technical';
 export type UiScaleId = 'compact' | 'balanced' | 'spacious';
@@ -21,10 +32,12 @@ export type SettingsSectionId =
   | 'typography'
   | 'appearance'
   | 'layout'
+  | 'rooms'
   | 'smart'
   | 'sound'
   | 'search'
   | 'focus'
+  | 'mind'
   | 'privacy'
   | 'data';
 
@@ -50,10 +63,46 @@ export interface WidgetConfig {
   pinned?: boolean;
   iframeUrl?: string;
   iframeTitle?: string;
+  /** Layout 2.0: explicit column span (1-6). Falls back to size when absent. */
+  colSpan?: number;
+  /** Layout 2.0: explicit row span (1-3). Defaults to 1. */
+  rowSpan?: number;
+  /** Layout 2.0: per-card density override; falls back to settings.layoutDensity. */
+  density?: GridDensity;
 }
 
 export type BackgroundType = 'cloud' | 'wallpaper' | 'gradient' | 'solid' | 'local' | 'curated';
 export type BackgroundFit = 'cover' | 'contain' | 'center';
+/** Backdrop sources a World can store; always local/offline, never remote. */
+export type WorldBackgroundType = 'cloud' | 'wallpaper' | 'gradient' | 'solid';
+
+export interface WorldBackground {
+  type: WorldBackgroundType;
+  solidColor: string;
+  gradientId: string;
+  curatedIndex: number;
+  fit: BackgroundFit;
+  dim: number;
+  blur: number;
+  brightness: number;
+  contrast: number;
+  vignette: number;
+  autoBrightness: boolean;
+  chameleonAccent: boolean;
+}
+
+/**
+ * A World is a named local scene + optics preset. Applying one updates the
+ * active Room's backdrop and accent preset; it never fetches remote assets.
+ */
+export interface WorldConfig {
+  id: string;
+  name: string;
+  subtitle: string;
+  builtIn: boolean;
+  preset: ThemePreset;
+  background: WorldBackground;
+}
 
 export interface BackgroundConfig {
   type: BackgroundType;
@@ -116,7 +165,13 @@ export interface BrowserTabItem {
   lastAccessed: number;
   estimatedRamMb: number;
   unreadCount: number;
+  /** Browser tab-group id (>= 0) when the tab belongs to a real tab group. */
+  groupId?: number;
   groupTitle?: string;
+  /** Browser tab-group color, normalized against TabGroupColor before display. */
+  groupColor?: string;
+  /** True when the tab is in the window that owns the current new-tab page. */
+  inCurrentWindow?: boolean;
   source?: 'extension' | 'live-tab' | 'launched' | 'cove-peer';
 }
 
@@ -145,6 +200,8 @@ export interface TabSession {
   createdAt: number;
   context: QuickLinkContext;
   isAutoSnapshot?: boolean;
+  /** Last local recapture time, when the snapshot was refreshed from live tabs. */
+  updatedAt?: number;
   tabs: TabSessionItem[];
 }
 
@@ -159,6 +216,8 @@ export interface ReadLaterItem {
   readingTimeMin?: number;
   image?: string;
   note?: string;
+  /** Local collection tags (also used for Library filtering). */
+  tags?: string[];
   addedAt: number;
   read?: boolean;
 }
@@ -171,7 +230,22 @@ export interface NoteItem {
   updatedAt: number;
 }
 
-export type SoundscapeId = 'none' | 'rain' | 'cafe' | 'whitenoise' | 'waves' | 'wind';
+export type CaptureKind = 'task' | 'note' | 'link';
+
+/**
+ * A local Quick Capture item waiting in the inbox. Captures stay on-device
+ * until the user converts them into a note or a Read Later entry.
+ */
+export interface CaptureItem {
+  id: string;
+  kind: CaptureKind;
+  text: string;
+  url?: string;
+  done?: boolean;
+  createdAt: number;
+}
+
+export type SoundscapeId = 'none' | 'rain' | 'cafe' | 'whitenoise' | 'waves' | 'wind' | 'brown';
 export type SoundTrackId = Exclude<SoundscapeId, 'none'>;
 export type SoundLayerMix = Record<SoundTrackId, number>;
 
@@ -184,6 +258,8 @@ export interface FocusSessionRecord {
   minutes: number;
   intention: string;
   neuralMode?: NeuralModeId;
+  /** Optional private reflection attached to a completed session. */
+  note?: string;
 }
 
 export interface FocusSettings {
@@ -207,6 +283,28 @@ export interface FocusSettings {
   completedSessionsToday: number;
   totalFocusMinutes: number;
   history: FocusSessionRecord[];
+  /** Key of a dismissed explainable sound suggestion (for example `2026-03-20:deep_focus`). */
+  dismissedSoundKey: string;
+}
+
+export type ReaderFontMode = 'serif' | 'sans';
+export type ReaderFontScale = 'sm' | 'md' | 'lg';
+export type ReaderPaperTone = 'glass' | 'paper' | 'night';
+
+export interface ReaderSettings {
+  fontMode: ReaderFontMode;
+  fontScale: ReaderFontScale;
+  paperTone: ReaderPaperTone;
+}
+
+/**
+ * Optional, off-by-default Cove Mind configuration. No API key is stored in
+ * settings or backups; a key can be entered for the current session only.
+ */
+export interface CoveMindSettings {
+  enabled: boolean;
+  endpoint: string;
+  model: string;
 }
 
 export interface WeatherSettings {
@@ -365,6 +463,33 @@ export interface SmartEngineMemory {
   lastUpdatedAt: number;
 }
 
+export interface RoomAtmosphere {
+  preset: ThemePreset;
+  backgroundType: BackgroundType;
+  sceneIndex: number;
+  gradientId: string;
+  solidColor: string;
+}
+
+export interface RoomSound {
+  soundMix: SoundLayerMix;
+  neuralMode: NeuralModeId;
+}
+
+/**
+ * A Room is a named local workspace context. Switching rooms restores its
+ * card visibility, quick-link groups, atmosphere and Focus Sound mix. Nothing
+ * about a room leaves the device.
+ */
+export interface RoomConfig {
+  id: string;
+  name: string;
+  widgetVisibility: Record<string, boolean>;
+  quickLinkGroupIds: string[];
+  atmosphere: RoomAtmosphere;
+  sound: RoomSound;
+}
+
 export interface CoveSettings {
   version: number;
   onboardingDismissed: boolean;
@@ -378,6 +503,7 @@ export interface CoveSettings {
   showHeroHeader: boolean;
   gridCols: number;
   gridRows: number;
+  layoutDensity: GridDensity;
   quickLinkCols: number;
   quickLinkTileSize: WidgetSize;
   staleHoursThreshold: number;
@@ -397,8 +523,13 @@ export interface CoveSettings {
   smartEngine: SmartEngineSettings;
   weather: WeatherSettings;
   focus: FocusSettings;
+  reader: ReaderSettings;
+  mind: CoveMindSettings;
   searchEngines: SearchEngine[];
   widgets: WidgetConfig[];
+  activeRoomId: string;
+  rooms: RoomConfig[];
+  worlds: WorldConfig[];
 }
 
 export interface CoveFullExport {
@@ -410,6 +541,7 @@ export interface CoveFullExport {
   quickLinkGroups: QuickLinkGroup[];
   quickLinks: QuickLinkItem[];
   notes: NoteItem[];
+  captures?: CaptureItem[];
   sessions: TabSession[];
   readLater: ReadLaterItem[];
   rssFeeds: RssFeedSource[];
