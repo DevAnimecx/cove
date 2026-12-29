@@ -6,11 +6,11 @@
       "@id": "https://github.com/DevAnimecx/cove#software",
       "name": "Cove",
       "alternateName": "Cove New Tab",
-      "description": "A calm, local-first Manifest V3 new tab that combines a workspace, 11 curated RSS feeds plus 3 keyless APIs, an offline article reader, a Pomodoro timer, and procedural focus audio. No account, no analytics, no Cove server.",
+      "description": "A calm, local-first Manifest V3 new tab that combines a workspace, 11 curated RSS feeds plus 3 keyless APIs, an offline article reader with Library and tags, a Pomodoro timer with Focus Review, procedural focus audio, optional off-by-default Cove Mind, and the separate offline Cove Everywhere PWA companion. No account, no analytics, no Cove server.",
       "applicationCategory": "BrowserApplication",
       "applicationSubCategory": "New tab extension",
-      "operatingSystem": "Chrome, Brave, Arc, Edge, Firefox 128+, Zen",
-      "softwareVersion": "0.1.1",
+      "operatingSystem": "Chrome, Brave, Arc, Edge, Firefox 140+, Zen",
+      "softwareVersion": "0.1.3",
       "releaseNotes": "https://github.com/DevAnimecx/cove/blob/main/CHANGELOG.md",
       "downloadUrl": "https://github.com/DevAnimecx/cove/releases/latest",
       "installUrl": "https://github.com/DevAnimecx/cove/releases/latest",
@@ -43,15 +43,26 @@
         "https://raw.githubusercontent.com/DevAnimecx/cove/main/assets/screenshots/sound-sanctuary.png"
       ],
       "featureList": [
-        "Four calm new tab stages with a Bento workspace",
+        "Five calm new tab stages with a Bento workspace, including Stillwater (Horizon M1 on main, unreleased after v0.1.3)",
+        "Local Rooms (Plan, Read, Write starter contexts) and Layout 2.0 spans/density (Horizon M1 on main, unreleased after v0.1.3)",
+        "Named local Worlds and a lazy Studio Gallery for bundled 4K scenes and optics (Horizon M2 on main, unreleased after v0.1.3)",
+        "Workspace-aware tab triage with an Updates filter, per-window colored domain grouping, and scoped, editable, restorable tab sessions (Horizon M3 on main, unreleased after v0.1.3)",
+        "Quick Capture inbox for local tasks, notes, and links, with inline palette capture and a context menu entry (Horizon M4 on main, unreleased after v0.1.3)",
+        "Sidekick local briefing of Room, focus, inbox, reading, notes, and workspace (Horizon M5 on main, unreleased after v0.1.3)",
+        "Focus Review rolling seven-day summary, per-session reflection notes, repeat sprint, editable and deletable completed sessions, and explainable dismissible sound suggestions (Horizon M6 on main, unreleased after v0.1.3)",
+        "Library merging Read Later with cached Discover articles, full-text search, local tags, unread filter, standalone HTML export, print, and local removal; reader serif/sans, scale, paper tones, print, and export (Horizon M7 on main, unreleased after v0.1.3)",
+        "Optional, off-by-default Cove Mind AI bridge using a user-configured OpenAI-compatible endpoint, with session-only API key, untrusted source wrapping, and confirmed note writes (Horizon M7 on main, unreleased after v0.1.3)",
+        "Welcome to Cove first-run onboarding with per-feature network switches and replay, stored in settings schema v11 and backup schema v8 (Horizon M8 on main, unreleased after v0.1.3)",
+        "Separate installable offline Cove Everywhere PWA companion for Read Later, Notes, Quick Capture, and CoveFullExport JSON continuity, with no extension APIs or network calls (Horizon M8 on main, unreleased after v0.1.3)",
         "Cove Discover with 11 curated RSS feeds, 3 keyless APIs, and custom feeds",
         "On-device story ranking with an 18-hour freshness half-life",
         "Offline article reader with up to 120 cached articles",
         "Pomodoro timer and declarativeNetRequest site blocker",
-        "Five procedural soundscapes and four neural-style audio modes",
-        "Tab triage, saved sessions, notes, and read-later queue",
+        "Six procedural soundscapes including Deep Brown Noise and four Focus Sound modulation modes",
+        "Tab triage, workspace summary, saved sessions (current or all windows, pasted URLs, rename, recapture, two-step delete, restore), notes, and read-later queue with tags",
         "Eight local wallpapers, five accents, and four font pairings",
-        "JSON backup and import with validated schemas",
+        "Twelve Settings Studio sections including Cove Mind, Privacy and Feeds, and Backup and Updates",
+        "JSON backup (schema v8) and import with validated schemas and migrations (settings schema v11)",
         "Five interface languages with English fallback"
       ],
       "privacyPolicy": "https://github.com/DevAnimecx/cove/blob/main/docs/privacy.md",
@@ -82,7 +93,7 @@
           "name": "Does Cove collect telemetry?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Cove includes no analytics, crash reporting, session replay, advertising SDK, or Cove telemetry endpoint. It makes network requests for enabled features such as RSS, weather, article extraction, favicons, search suggestions, and read-later metadata; those requests go to publishers and public services, not a Cove analytics service."
+            "text": "No. Cove includes no analytics, crash reporting, session replay, advertising SDK, or Cove telemetry endpoint. It makes network requests for enabled features such as RSS, weather, article extraction, favicons, search suggestions, and read-later metadata; those requests go to publishers and public services, not a Cove analytics service. The installed extension also caches a read-only GitHub latest-release check for six hours to show an update notice (no user data; no request in web preview or Cove Everywhere). The optional Cove Mind bridge is off by default and contacts only an endpoint the user configures, and only on explicit requests."
           }
         },
         {
@@ -90,7 +101,7 @@
           "name": "Does Cove require an account or cloud sync?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. There is no Cove account and no Cove sync service. Settings, notes, sessions, feeds, and the local ranking profile stay in browser storage. Data moves between devices through a validated JSON export and import."
+            "text": "No. There is no Cove account and no Cove sync service. Settings, notes, sessions, Quick Capture items, feeds, Read Later tags, and the local ranking profile stay in browser storage. Data moves between devices through a validated JSON export and import (backup schema v8). Cove Everywhere is a separate offline PWA companion with no account or automatic sync."
           }
         },
         {
@@ -98,7 +109,7 @@
           "name": "Does Cove work offline?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "The shell, fonts, wallpapers, notes, settings, focus timer, sound engine, cached Discover feed, and up to 120 cached full articles work offline. New feeds, uncached articles, weather refreshes, and optional images need a network connection."
+            "text": "The shell, fonts, wallpapers, notes, settings, focus timer, sound engine, cached Discover feed, and up to 120 cached full articles work offline. The separate Cove Everywhere PWA companion is also fully offline after install. New feeds, uncached articles, weather refreshes, and optional images need a network connection."
           }
         },
         {
@@ -114,15 +125,31 @@
           "name": "Is Cove on the Chrome Web Store or Firefox Add-ons?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Not in version 0.1.1. Cove is installed manually from GitHub Releases by loading the unpacked Chrome or Firefox Manifest V3 package. Store submission is a roadmap item, not a current claim."
+            "text": "Not in version 0.1.3. Cove is installed manually from GitHub Releases by loading the unpacked Chrome or Firefox Manifest V3 package. Store submission is a roadmap item, not a current claim."
           }
         },
         {
           "@type": "Question",
-          "name": "Is Cove's neural audio medically proven?",
+          "name": "Is Cove's Focus Sound medically proven?",
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "No. Cove's sound engine is a procedural ambient synthesizer with adjustable modulation. It is not a medical device and does not claim to treat ADHD, anxiety, sleep disorders, tinnitus, or any other condition."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Cove include AI?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Cove Mind is optional and off by default. No provider, model, or API key ships with Cove. If the user enables it and configures an OpenAI-compatible endpoint (HTTPS or loopback HTTP), they can run Summarize, Action checklist, or Questions; source text is capped at 12,000 characters and treated as untrusted data, note writes require explicit confirmation, and the API key lives only in memory and sessionStorage."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is Cove Everywhere?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Cove Everywhere is a separate installable offline PWA companion built from the same repository. It offers Read Later, Notes, Quick Capture, and Continuity import/export using the shared CoveFullExport JSON format. It makes no network calls, uses no extension APIs, and is not a mobile new-tab override or a sync service."
           }
         }
       ]

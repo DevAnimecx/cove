@@ -2,7 +2,7 @@
 
 Cove is a local-first Manifest V3 new tab for people who want a quieter browser start page without giving up useful tools. This directory is the source of truth for how it works, what it stores, how it is tested, and how it is released.
 
-> **Product status:** `v0.1.3`, pre-1.0. The extension is usable today and every feature described here exists in the repository. Features that are planned, partial, or browser-dependent are labelled as such.
+> **Product status:** `v0.1.3` tagged, pre-1.0. `main` also carries unreleased Horizon M0–M8 work (split budgets, Stillwater, Rooms, Layout 2.0, Worlds, Studio Gallery, workspace-aware tabs and sessions, Quick Capture, Sidekick, Focus Review, Library and Reader typography, optional off-by-default Cove Mind, onboarding tour, and the separate Cove Everywhere PWA companion; settings schema v11, backup schema v8, 12 Settings sections). The extension is usable today and every feature described here exists in the repository. Features that are planned, partial, or browser-dependent are labelled as such; `v0.1.3` remains the last tagged release and the only manual-install package published so far.
 
 ## Start here
 
@@ -56,13 +56,14 @@ Cove is a local-first Manifest V3 new tab for people who want a quieter browser 
 - [Launch kit](launch-kit.md) - launch narrative, channels, and assets.
 - [Repo metadata](repo-metadata.md) - GitHub About text, topics, and social preview copy.
 - [Publish to GitHub](publish-to-github.md) - copy-paste runbook for the first push.
+- [M0 spike: permissions and Everywhere](spikes/m0-permissions-and-everywhere.md) - permission audit and installable PWA companion feasibility, with the M8 shipped outcome added at the end.
 
 ## Conventions
 
 - **Claims are measurable.** Bundle size comes from `npm run budget`; test counts come from `npm test`; network endpoints come from source.
 - **No mock data is presented as real.** The UI must never show simulated tabs, fake analytics, or seeded engagement.
-- **Local-first means local by default.** Some network features (Discover, RSS, weather, favicons, search suggestions, and read-later metadata) are enabled by default and can be disabled. Every destination is listed in the [privacy ledger](privacy.md#network-ledger).
-- **Zero telemetry means no analytics, no accounts, and no Cove server.** It does not mean the extension can never make a request; RSS, weather, article extraction, favicons, and optional Unsplash images are network features.
+- **Local-first means local by default.** Some network features (Discover, RSS, weather, favicons, search suggestions, and read-later metadata) are enabled by default and can be disabled; the first-run welcome tour explains each switch. Cove Mind is an exception in the other direction: optional, off by default, and contacted only on explicit requests to the endpoint you configure. Every destination is listed in the [privacy ledger](privacy.md#network-ledger).
+- **Zero telemetry means no analytics, no accounts, and no Cove server.** It does not mean the extension can never make a request; RSS, weather, article extraction, favicons, optional Unsplash images, and opt-in Cove Mind are network features. Cove Everywhere makes no network requests at all.
 - **`0 ms` is a design goal, not a stopwatch promise.** It refers to pre-paint theme application or a warm in-memory cache hit. Cold device performance varies.
 
 ## Versioning

@@ -12,7 +12,7 @@ Cove uses semantic versioning for the extension:
 
 `v0.1.3` is pre-1.0: minor versions may still include data migrations. Every migration must keep old backups importable for at least one minor release.
 
-The backup schema has its own `version` field (currently 6). Do not confuse it with the extension version.
+The backup schema has its own `version` field: **8** on `main` (6 in the tagged `v0.1.3` release), independent of the extension version. The settings schema is **11** on `main`. Do not confuse these numbers with the extension version.
 
 ## Release checklist
 
@@ -36,45 +36,50 @@ npm test
 npm run build
 npm run test:core
 npm run budget
+npm run test:e2e
 npm run verify
+npm run test:visual   # run locally on UI changes; baselines are platform-specific
 ```
 
-`npm run build` runs Vite and then `scripts/package-extensions.mjs`, which:
+`npm run release:check` chains typecheck, test, build, core, budget, test:e2e, and verify (without visual). `npm run build` runs the extension build, the Everywhere companion build (`dist-everywhere/`), and then `scripts/package-extensions.mjs`, which:
 
 - syncs the root manifest from `public/manifest.json`,
 - copies `dist/` to `unpacked-chrome-mv3/`,
 - creates the canonical and versioned Chrome ZIP,
 - stages a Firefox build with `manifest.firefox.json` and creates its ZIP,
-- creates a clean source ZIP excluding `node_modules`, `dist`, `.git`, `unpacked-chrome-mv3`, `releases`, and local caches,
+- creates a clean source ZIP excluding `node_modules`, `dist`, `dist-everywhere`, `.git`, `unpacked-chrome-mv3`, `releases`, and local caches,
 - writes `SHA256SUMS.txt` and `release-manifest.json`,
 - copies the archives into `public/downloads/` and `dist/downloads/` for the web preview.
 
-`npm run verify` checks the manifest, CSP, icons, wallpapers, archives, checksums, and release manifest.
+The extension ZIPs are built from `dist/` only; `dist-everywhere/` is a separate output and must not be copied into `dist/` or the extension archives. The source ZIP includes the Everywhere sources (`everywhere/`, `src/everywhere/`, `vite.everywhere.config.ts`), so anyone can build it with `npm run build:everywhere`. Before building a release, remove leftover `test-results/` and `playwright-report/` directories: the source packager does not list them as excluded, and traces should not leak into the source archive.
+
+`npm run verify` checks the manifest, CSP, icons, wallpapers, archives, checksums, and release manifest. `npm run test:e2e` runs the Playwright smoke, Horizon M1–M6, Everywhere, and axe accessibility suites (41 tests) against the two production preview servers (extension on 4173, Everywhere on 4174) with offline fixtures; install Playwright Chromium once with `npx playwright install chromium`.
 
 ### 3. Manual QA
 
 Run the checklist in [Testing](testing.md#manual-qa) in a clean Chromium profile and a Firefox 140+ profile. Pay special attention to:
 
 - install from the packaged ZIP, not only the dev server,
-- the new tab override,
-- Discover feed and reader,
-- read later from the context menu,
-- focus blocker redirect and pause,
+- the new tab override and the first-run Welcome tour,
+- Discover feed, reader typography controls, and Library,
+- read later from the context menu, **Capture to Cove**, Quick Capture, and Sidekick,
+- focus blocker redirect and pause, Focus Review, and Deep Brown Noise,
 - audio start/stop,
-- backup export/import,
-- offline rendering after a cache warm-up.
+- backup export/import (schema v8 round-trip; never includes a Cove Mind API key),
+- Cove Mind left off by default, then optionally against a test endpoint,
+- offline rendering after a cache warm-up, plus the separate Everywhere PWA (`npm run preview:everywhere`).
 
 ### 4. Tag and publish
 
 ```bash
 git add -A
-git commit -m "release: v0.1.2"
-git tag -a v0.1.2 -m "Cove v0.1.2"
+git commit -m "release: vX.Y.Z"
+git tag -a vX.Y.Z -m "Cove vX.Y.Z"
 git push origin main
-git push origin v0.1.2
+git push origin vX.Y.Z
 ```
 
-The CI workflow runs verification on the tag and publishes the Chrome ZIP, Firefox ZIP, checksums, and release manifest to GitHub Releases. The source ZIP can be attached manually if the workflow does not include it.
+The CI workflow runs verification on the tag and publishes the Chrome ZIP, Firefox ZIP, source ZIP, checksums, and release manifest to GitHub Releases.
 
 ### 5. Announce
 
@@ -110,12 +115,12 @@ Chrome ZIP:
 Firefox ZIP:
 
 - the same payload with `manifest.firefox.json` renamed to `manifest.json`,
-- a Gecko ID and `strict_min_version: 128.0`.
+- a Gecko ID and `strict_min_version: 140.0`.
 
 Source ZIP:
 
-- repository files needed to build,
-- no `node_modules`, `dist`, `.git`, release archives, or unpacked output.
+- repository files needed to build, including the Everywhere sources (`everywhere/`, `src/everywhere/`, `vite.everywhere.config.ts`),
+- no `node_modules`, `dist`, `dist-everywhere`, `.git`, release archives, or unpacked output.
 
 ### What does not ship
 
@@ -123,7 +128,8 @@ Source ZIP:
 - test files? They are in the source ZIP but not the extension ZIP,
 - node_modules,
 - release archives inside the extension,
-- analytics or remote scripts.
+- analytics or remote scripts,
+- `dist-everywhere/` inside the extension archive (it is a separate PWA build).
 
 ## Checksums
 

@@ -33,6 +33,7 @@ This runbook assumes the repository already exists on GitHub and is empty (or sa
    npm run build
    npm run test:core
    npm run budget
+   npm run test:e2e
    npm run verify
    ```
 
@@ -124,7 +125,7 @@ Goal: publish the finished, verified project to https://github.com/DevAnimecx/co
 Steps:
 1. Run `git status --short` and `git log --oneline -5`. Report the branch, the number of commits, and any uncommitted files.
 2. Do not delete or overwrite user changes. If there are uncommitted changes, inspect them and commit them with a Conventional Commit message that describes the real work.
-3. Run the release gates: `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, `npm run test:core`, `npm run budget`, `npm run verify`. If any command fails, stop and report the exact errors. Do not claim success without the command output.
+3. Run the release gates: `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, `npm run test:core`, `npm run budget`, `npm run test:e2e`, `npm run verify` (or `npm run release:check`, the non-visual chain). If any command fails, stop and report the exact errors. Do not claim success without the command output.
 4. Confirm `package.json` version, `public/manifest.json`, `manifest.json`, and `manifest.firefox.json` agree. Run `npm run sync:version` if they do not.
 5. Confirm `README.md`, `docs/`, `llms.txt`, `humans.txt`, `.well-known/security.txt`, and `assets/seo/structured-data.json` exist.
 6. Add the remote if needed:

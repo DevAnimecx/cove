@@ -7,7 +7,7 @@ Copy-paste values for GitHub. Keep them aligned with the release; do not add a s
 GitHub's About field should be one clear sentence or two. Recommended:
 
 ```text
-Calm, local-first Manifest V3 new tab: 11 curated feeds + 3 keyless APIs, offline reader, tab workspace, Pomodoro, and procedural focus audio. 166.2 KB gzipped, zero telemetry, no account. Svelte 5 + TypeScript. Apache-2.0.
+Calm, local-first Manifest V3 new tab: 11 curated feeds + 3 keyless APIs, offline reader with Library and tags, Rooms, Stillwater, Worlds, workspace-aware tabs and sessions, Quick Capture, Sidekick, Focus Review, optional off-by-default Cove Mind, and procedural focus audio. Current main build (unreleased Horizon M8 after v0.1.3): 139.3 KB initial path / 289.2 KB total runtime gzipped, zero telemetry, no account. Apache-2.0.
 ```
 
 Shorter alternative:
@@ -53,7 +53,7 @@ offline-reader
 reader-mode
 ```
 
-Remove or replace topics that do not describe the shipped product. Do not add `ai` unless the local heuristic genuinely warrants it; "smart engine" is not a cloud AI product.
+Remove or replace topics that do not describe the shipped product. Do not add `ai` as a headline topic: the Smart Engine is on-device heuristics, and Cove Mind is an optional, off-by-default bridge to an endpoint the user supplies, not a Cove AI product.
 
 ## Social preview
 
@@ -81,32 +81,40 @@ Local-first. Open source. No account.
 Title:
 
 ```text
-Cove v0.1.3 - A calmer, local-first new tab
+Cove next release (draft after v0.1.3) - Horizon M8, a calmer local-first new tab
 ```
 
-Notes outline:
+Notes outline (current `main` build, unreleased after `v0.1.3`):
 
 ```markdown
-## Highlights
-- Calm Bento / Ambient / Focus / Stillness stages
-- Cove Discover: 11 curated feeds + 3 keyless APIs
-- Offline Cove News reader with a 120-article cache
-- Focus timer, blocker, and procedural Focus Sound
-- Local Smart Engine with inspectable Markov memory
+## Highlights (Horizon M0-M8, unreleased on `main`)
+- Stillwater calm home stage (`5`) with reduced chrome and a Room switcher rail; Rooms (Plan / Read / Write starters, up to 12) and Layout 2.0 spans/density
+- Worlds: five read-only starter scene + optics presets plus up to 12 custom Worlds, and a lazy Studio Gallery
+- Workspace-aware tab triage (Updates filter, per-window colored domain grouping) and scoped, editable, restorable Tab Sessions
+- Quick Capture inbox (`C`, context menu Capture to Cove, inline `todo:`/`link:` palette capture) for local tasks, notes, and links
+- Sidekick (`S`): read-only local briefing of Room, focus, inbox, reading, notes, and workspace
+- Focus Review: rolling seven-day summary, session notes, repeat sprint, editable/deletable completed sessions; dismissible sound suggestions; Deep Brown Noise as a sixth procedural texture
+- Library: Read Later merged with cached Discover articles, full-text search, local tags, unread filter, HTML export, print; Reader serif/sans, scale, paper tones, print/export
+- Optional, off-by-default Cove Mind: OpenAI-compatible endpoint you configure, key never stored in settings/backups, untrusted source wrapping, confirmed note writes
+- Welcome to Cove first-run tour with per-feature network switches and replay; settings schema v11, backup schema v8, 12 Settings sections
+- Cove Everywhere: separate installable offline PWA companion (`dist-everywhere/`, precaching service worker) for Read Later, Notes, Quick Capture, and JSON continuity; no extension APIs or network calls
+- Cove Discover: 11 curated feeds + 3 keyless APIs; offline Cove News reader with a 120-article cache; Focus timer, blocker, and procedural Focus Sound; local Smart Engine
 
-## Measurements
-- 166.2 KB gzipped JS + CSS (170 KB CI budget)
-- 66 unit tests + 2 integration audits
+## Measurements (current `main` build, Horizon M8)
+- 139.3 KB initial new-tab path (140 KB limit) / 30.0 KB largest lazy surface (45 KB limit) / 41.6 KB Everywhere entry (45 KB limit) / 1.7 KB background (10 KB limit) / 289.2 KB total runtime including Everywhere (320 KB limit), gzipped JS + CSS
+- 149 unit tests across 21 files + 3 integration audits + 41 Playwright E2E/axe tests (47 including 6 platform-specific visual baselines)
 - Manifest V3, strict CSP, no inline script
 
 ## Install
-Download the Chrome or Firefox ZIP, unzip, and load it manually. Store listings are not available yet.
+Download the Chrome or Firefox ZIP from the release, unzip, and load it manually. Store listings are not available yet. Everywhere is built separately with `npm run build:everywhere`.
 
 ## Known limitations
 - No sync or account
 - No paywall bypass
-- No formal accessibility audit
+- No formal WCAG audit (automated axe checks only)
 - Some publishers block extraction
+- Cove Mind, when enabled, requires your own endpoint/model and its output can be wrong
+- Everywhere is a companion, not an extension replacement, and does not sync automatically
 
 ## Verification
 See SHA256SUMS.txt and release-manifest.json.
@@ -128,7 +136,7 @@ Welcome to Cove.
 - Broken feed: include the publisher, feed URL, browser, and a screenshot.
 - Security: use GitHub Security Advisories, not a public issue.
 
-Known limits: no sync, no paywall bypass, no formal accessibility audit, and some article pages cannot be extracted.
+Known limits: no sync, no paywall bypass, no formal WCAG audit (automated axe checks only), and some article pages cannot be extracted. Cove Mind is optional, off by default, and needs your own endpoint/model; Cove Everywhere is a separate offline companion PWA that does not sync automatically.
 ```
 
 ## Discussion categories

@@ -14,11 +14,12 @@ AEO here means **answer engine optimization**: making the repository and website
 
 - Apache-2.0, source available.
 - No account, no analytics, no Cove server.
-- 166.2 KB gzipped runtime, 170 KB enforced budget.
+- 139.3 KB gzipped initial new-tab path, 41.6 KB Everywhere entry, and 289.2 KB total runtime on the current `main` build (Horizon M8, unreleased after `v0.1.3`); enforced split budgets (140 KB initial, 45 KB per lazy surface, 45 KB Everywhere entry, 320 KB total, 10 KB background).
 - 11 curated RSS sources + 3 keyless APIs.
-- Offline article cache up to 120 articles.
-- Manifest V3 for Chromium and Gecko.
-- 66 unit tests and 2 integration audits at `v0.1.3`.
+- Offline article cache up to 120 articles, plus Library search/tags over Read Later and cached articles.
+- Manifest V3 for Chromium and Gecko, plus a separate offline PWA companion (Cove Everywhere) for reading, capture, and notes.
+- Optional, off-by-default Cove Mind AI bridge using an endpoint the user configures; no provider, model, or API key shipped.
+- 149 unit tests across 21 files, 3 integration audits, 41 Playwright E2E/axe tests (47 with 6 visual baselines) on `main`.
 
 ## Query clusters
 
@@ -141,7 +142,7 @@ Use static rendering, semantic headings, descriptive alt text, canonical URLs, O
 | :--- | :--- | :--- |
 | "A local-first new tab" | Category | Maintainer |
 | "How Cove caches articles offline" | Technical | Maintainer |
-| "What 166.2 KB actually means" | Proof | Maintainer |
+| "What 139.3 KB initial new-tab path actually means" | Proof | Maintainer |
 | "Why Cove has no analytics" | Trust | Maintainer |
 | "Momentum alternative for people who want local data" | Comparative | Maintainer |
 | "Manifest V3 without inline script" | Developer | Contributor |

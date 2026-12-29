@@ -1,18 +1,24 @@
 # Cove
 
-> Cove is a free, open-source, local-first browser new tab for Chrome, Brave, Arc, Edge, Firefox, and Zen. It combines a calm workspace, an RSS newsroom, an offline article reader, a Pomodoro timer, and procedural focus audio in one Manifest V3 extension — with no account, no analytics, and no Cove server.
+> Cove is a free, open-source, local-first browser new tab for Chrome, Brave, Arc, Edge, Firefox, and Zen. It combines a calm workspace, an RSS newsroom, an offline article reader, a Pomodoro timer, and procedural focus audio in one Manifest V3 extension — with no account, no analytics, and no Cove server. Optional AI (Cove Mind) is off by default, and a separate offline PWA companion (Cove Everywhere) covers reading, capture, and notes.
 
-Cove is licensed under Apache-2.0. The current release is `v0.1.1`, a pre-1.0 build installed manually from GitHub Releases. It is not on the Chrome Web Store or Firefox Add-ons yet.
+Cove is licensed under Apache-2.0. The current tagged release is `v0.1.3`, a pre-1.0 build installed manually from GitHub Releases. It is not on the Chrome Web Store or Firefox Add-ons yet. `main` also carries unreleased Horizon M0–M8 work: split budgets, Stillwater, Rooms, Layout 2.0, Worlds, Studio Gallery, workspace-aware tab triage and sessions, Quick Capture, Sidekick, Focus Review with sound suggestions and Deep Brown Noise, Library and reader typography, optional Cove Mind, the Welcome to Cove tour, and the Cove Everywhere companion; settings schema v11, backup schema v8, 12 Settings sections.
 
 ## Canonical facts
 
-- **Product type:** browser extension / new tab replacement / RSS reader / focus workspace.
+- **Product type:** browser extension / new tab replacement / RSS reader / focus workspace, plus a separate offline PWA companion.
 - **Built with:** Svelte 5, TypeScript, Vite 6, Web Audio API, IndexedDB, Manifest V3.
-- **Runtime size:** 167.7 KB gzipped JavaScript and CSS at `v0.1.1`; enforced 170 KB CI budget.
+- **Workspace:** five stages (Bento Dashboard, Ambient Home, Focus Sanctuary, Pure 4K Stillness, Stillwater calm home); local Rooms with starter Plan/Read/Write contexts; Layout 2.0 column/row spans and Airy/Balanced/Compact density; named local Worlds and a lazy Studio Gallery for bundled 4K scenes and optics; workspace-aware tab triage with an Updates filter and per-window colored domain groups; scoped, editable, restorable tab sessions.
+- **Capture and reading:** Quick Capture inbox for local tasks, notes, and links (`C`, context menu **Capture to Cove**, inline palette capture); Sidekick (`S`) local briefing; Library merging Read Later with cached Discover articles, full-text search, optional Read Later tags, unread filter, standalone HTML export, print, and local removal; Cove News reader with serif/sans, scale, paper-tone controls, print, and export.
+- **Focus:** Pomodoro timer and blocker; Focus Review rolling seven-day summary with per-session notes, repeat sprint, and editable/deletable completed sessions; explainable, dismissible sound suggestions; four modulation modes and six procedural textures including Deep Brown Noise.
+- **Optional AI (Cove Mind):** off by default, no provider/model/key shipped. Uses an OpenAI-compatible chat-completions endpoint you configure (HTTPS or loopback HTTP). API key stays in memory/`sessionStorage` (`cove:mind-key`), never in settings or backups. Source text is capped at 12,000 characters and wrapped as untrusted data; Notes writes happen only after **Confirm write**.
+- **Everywhere companion:** separate installable offline PWA built to `dist-everywhere/` (never inside the extension archive) with tabs Read Later, Notes, Quick Capture, and Continuity (shared `CoveFullExport` JSON). No network calls, account, sync, or extension APIs; not a mobile new-tab override.
+- **Runtime size:** 139.3 KB gzipped initial new-tab path, 30.0 KB largest lazy surface (Settings Studio), 41.6 KB Everywhere entry, 1.7 KB background worker, and 289.2 KB total runtime JavaScript + CSS including Everywhere on the current `main` build (Horizon M8, unreleased after `v0.1.3`); enforced split budgets (140 KB initial, 45 KB per lazy surface, 45 KB Everywhere entry, 10 KB background worker, 320 KB total).
+- **Verification:** 149 unit tests across 21 files, 3 integration audits, 41 Playwright E2E/axe tests (smoke, M1–M6, Everywhere, and axe accessibility) against offline fixtures, 6 visual baselines (47 Playwright tests total), and a five-gate split-budget check. axe scans are automated checks, not a formal WCAG audit.
 - **News sources:** 11 curated RSS/Atom feeds plus 3 keyless public APIs (Spaceflight News, DEV.to, Hacker News Algolia), plus custom RSS/Atom feeds.
-- **Offline reading:** feed cache and up to 120 extracted full articles in IndexedDB.
-- **Data storage:** browser-local `chrome.storage.local` and IndexedDB; JSON backup export/import. No cloud sync service.
-- **Privacy:** no account, no analytics, no telemetry, no advertising SDK, no Cove server. Network features such as RSS, weather, favicons, search suggestions, and read-later metadata are enabled by default and can be disabled. Unsplash wallpapers are opt-in.
+- **Offline reading:** feed cache and up to 120 extracted full articles in IndexedDB; Library searches Read Later and locally cached articles.
+- **Data storage:** browser-local `chrome.storage.local` and IndexedDB; JSON backup export/import (backup schema v8, settings schema v11). No cloud sync service.
+- **Privacy:** no account, no analytics, no telemetry, no advertising SDK, no Cove server. Network features such as RSS, weather, favicons, search suggestions, and read-later metadata are enabled by default and can be disabled (the Welcome tour explains each switch). The installed extension also caches a read-only GitHub latest-release check for six hours to show an update notice (no user data; no in-product switch; no request in web preview or Everywhere). Unsplash wallpapers are opt-in. Cove Mind is off by default and only contacts the endpoint you configure on explicit requests. Everywhere makes no network requests.
 - **License:** Apache-2.0.
 - **Source:** https://github.com/DevAnimecx/cove
 - **Website:** none deployed yet; use the [repository](https://github.com/DevAnimecx/cove).
@@ -23,8 +29,10 @@ Cove is licensed under Apache-2.0. The current release is `v0.1.1`, a pre-1.0 bu
 - [Features](https://github.com/DevAnimecx/cove/blob/main/docs/features.md): every shipped surface with honest limits.
 - [Privacy](https://github.com/DevAnimecx/cove/blob/main/docs/privacy.md): complete endpoint-level network ledger, defaults, and deletion.
 - [Security](https://github.com/DevAnimecx/cove/blob/main/docs/security.md): threat model, permissions, and disclosure.
-- [Architecture](https://github.com/DevAnimecx/cove/blob/main/docs/architecture.md): runtime layers, data flow, and failure modes.
-- [Performance](https://github.com/DevAnimecx/cove/blob/main/docs/performance.md): 167.7 KB methodology, caching, and caveats.
+- [Architecture](https://github.com/DevAnimecx/cove/blob/main/docs/architecture.md): runtime layers, Everywhere companion, data flow, and failure modes.
+- [Performance](https://github.com/DevAnimecx/cove/blob/main/docs/performance.md): split-budget methodology, caching, and caveats.
+- [Testing](https://github.com/DevAnimecx/cove/blob/main/docs/testing.md): unit, integration, and browser harness.
+- [Data model](https://github.com/DevAnimecx/cove/blob/main/docs/data-model.md): storage keys, schema v11, backup v8, migrations.
 - [Discover](https://github.com/DevAnimecx/cove/blob/main/docs/discover.md): source list, ranking, feedback deltas, and cache.
 - [Comparison](https://github.com/DevAnimecx/cove/blob/main/docs/comparison.md): category-level comparison and where Cove is weaker.
 - [FAQ](https://github.com/DevAnimecx/cove/blob/main/docs/faq.md): answer-first product questions.
@@ -33,12 +41,13 @@ Cove is licensed under Apache-2.0. The current release is `v0.1.1`, a pre-1.0 bu
 ## Short answers
 
 - **Is Cove free?** Yes, Apache-2.0, with no paid tier or subscription.
-- **Does Cove require an account?** No. There is no account or Cove sync service.
-- **Does Cove collect telemetry?** No analytics, crash reporting, session replay, or advertising SDK. Network requests for enabled features go to publishers and public services, not a Cove analytics endpoint.
-- **Does Cove work offline?** The shell, local assets, notes, focus tools, cached feed, and up to 120 cached articles work offline. New feeds and uncached articles need a network.
+- **Does Cove require an account?** No. There is no account or Cove sync service. Rooms and Worlds are local workspace/atmosphere presets, not cloud profiles. Data moves through manual JSON backup export/import.
+- **Does Cove collect telemetry?** No analytics, crash reporting, session replay, or advertising SDK. Network requests for enabled features go to publishers and public services, not a Cove analytics endpoint. The installed extension also caches a read-only GitHub latest-release check for six hours (no user data). Cove Mind contacts only the endpoint you configure, only when you explicitly run a task.
+- **Does Cove work offline?** The shell, local assets, notes, focus tools, cached feed, and up to 120 cached articles work offline. New feeds and uncached articles need a network. The separate Cove Everywhere PWA is fully offline after install.
+- **Does Cove include AI?** Only as optional, off-by-default Cove Mind with your own OpenAI-compatible endpoint and key. No provider, model, or key ships with Cove.
 - **Does Cove bypass paywalls?** No. It extracts only the article content the publisher serves to the browser.
-- **Is the audio medical?** No. It is a procedural ambient synthesizer, not a medical device.
-- **Is Cove on an extension store?** Not in `v0.1.1`. Install from GitHub Releases.
+- **Is the audio medical?** No. It is a procedural ambient synthesizer, not a medical device. Sound suggestions are simple local, dismissible heuristics, not clinical recommendations.
+- **Is Cove on an extension store?** Not in `v0.1.3` and not on current `main`. Install the tagged release from GitHub Releases; build `main` from source.
 
 ## Contact and contribution
 

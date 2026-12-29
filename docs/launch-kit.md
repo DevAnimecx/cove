@@ -8,9 +8,9 @@ This is a practical launch plan for Cove, not a promise of virality. The goal is
 
 **Problem:** Browser start pages are ad portals, wallpaper subscriptions, or unread-count inboxes. Focus apps and readers live in separate tabs with separate accounts.
 
-**Solution:** Cove puts a quiet workspace, a small newsroom, an offline reader, a Pomodoro timer, and procedural sound in one Manifest V3 extension. It stores data locally, ships 166.2 KB of gzipped runtime, and can be audited.
+**Solution:** Cove puts a quiet workspace, a small newsroom, an offline reader, a Pomodoro timer, and procedural sound in one Manifest V3 extension, with an optional installable offline companion (Cove Everywhere) and an optional off-by-default AI bridge (Cove Mind) that only talks to an endpoint you configure. It stores data locally, ships **139.3 KB** on the gzipped initial new-tab path (**289.2 KB** total runtime, including the 41.6 KB Everywhere entry) on the current `main` build (Horizon M8, unreleased after `v0.1.3`), and can be audited.
 
-**Proof:** Apache-2.0, 66 unit tests, 2 integration audits, 170 KB budget, documented network ledger.
+**Proof:** Apache-2.0, **149 unit tests across 21 files**, **3 integration audits**, **41 Playwright E2E/axe tests** (47 with 6 visual baselines), split code budgets (140 KB initial / 45 KB per lazy surface / 45 KB Everywhere entry / 10 KB background / 320 KB total), documented network ledger.
 
 **Ask:** Try it, file specific issues, and tell us which source or browser breaks.
 
@@ -38,13 +38,14 @@ Do not target "everyone with a browser." The product is opinionated; the launch 
 
 ## Demo script
 
-1. Open a new tab. Let the dark stage settle for two seconds.
-2. Press `D`. Scroll the Discover rail, open a story brief, then the full reader.
+1. Open a new tab. Let the dark stage settle for two seconds; show the Welcome tour's network switches on a fresh profile.
+2. Press `D`. Scroll the Discover rail, open a story brief, then the full reader; flip serif/sans and paper tone, then show Export HTML.
 3. Press `Esc`, then `3`. Start a 25-minute focus session.
-4. Press `M`. Blend rain and waves; switch to Deep Work.
-5. Press `,`. Search settings for "privacy"; show the network ledger.
-6. Press `Cmd/Ctrl+J`. Show the empty smart-engine state and explain that it starts at zero signals.
-7. Close on the new tab and the line: "No account. No analytics. No Cove server."
+4. Press `M`. Blend rain, waves, and Deep Brown Noise; switch to Deep Work.
+5. Press `S` to show the local Sidekick, then `C` to capture a task.
+6. Press `,`. Search settings for "privacy"; show the network ledger and leave Cove Mind off by default.
+7. Press `Cmd/Ctrl+J`. Show the empty smart-engine state and explain that it starts at zero signals.
+8. Close on the new tab and the line: "No account. No analytics. No Cove server."
 
 Record at 1440p or 1080p, 30fps, no fake data. If the smart engine has no signals, say so; that is the honest demo.
 
@@ -147,9 +148,14 @@ Cove is an open-source Manifest V3 new tab for Chrome/Firefox. It combines a
 small RSS newsroom (11 curated feeds + 3 keyless APIs), an offline article
 reader, a Pomodoro timer, tab triage, and a procedural Web Audio focus engine.
 
-It has no account, no analytics, and no Cove server. Runtime JS+CSS is 166.2 KB
-gzipped against a 170 KB CI budget. Data lives in chrome.storage.local and
-IndexedDB. The privacy ledger lists every network destination.
+It has no account, no analytics, and no Cove server. Optional AI (Cove Mind) is off
+by default and only contacts an endpoint you configure; there is also a separate
+offline companion PWA (Cove Everywhere) for reading, capture, and notes. On the
+current `main` build (unreleased Horizon M8 after v0.1.3), the initial new-tab path
+is 139.3 KB gzipped (289.2 KB total runtime including the 41.6 KB Everywhere entry)
+against split CI budgets of 140 KB initial, 45 KB per surface and 320 KB total.
+Data lives in chrome.storage.local and IndexedDB. The privacy ledger lists every
+network destination.
 
 Things it does not do: bypass paywalls, sync across devices, or prove anything
 medical with the audio. I would especially value feedback on feed extraction,
@@ -174,12 +180,14 @@ Happy to answer architecture questions or hear what would make it a daily driver
 ### Short post
 
 ```text
-Cove v0.1.3 is out: a local-first new tab with a small RSS newsroom, offline
-reader, focus timer, and procedural sound. No account, no analytics, no Cove
-server. 166.2 KB gzipped. Apache-2.0.
+Cove is out: a local-first new tab with a small RSS newsroom, offline reader,
+focus timer, and procedural sound. No account, no analytics, no Cove server.
+Current main build (unreleased Horizon M8 after v0.1.3): 139.3 KB initial new-tab
+path, 289.2 KB total runtime (including the 41.6 KB Everywhere PWA entry), gzipped.
+Apache-2.0.
 
 Install: https://github.com/DevAnimecx/cove/releases
-Limits: no store listing yet, no sync, no paywall bypass.
+Limits: no store listing yet, no sync, no paywall bypass; optional AI is off by default.
 ```
 
 ## Metrics that matter
