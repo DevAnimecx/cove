@@ -1,5 +1,5 @@
-import { extractDomain } from '../background/triage-core';
-import { CURATED_WALLPAPERS } from './defaults';
+import { extractDomain } from '../background/triage-core.ts';
+import { CURATED_WALLPAPERS } from './defaults.ts';
 import type {
   CircadianSlot,
   NeuralModeId,
@@ -123,8 +123,7 @@ export function getCircadianSlot(date: Date): {
 }
 
 /** 100% honest zero-mock initial memory (v3) */
-export function createInitialSmartMemory(): SmartEngineMemory {
-  const now = Date.now();
+export function createInitialSmartMemory(now = Date.now()): SmartEngineMemory {
   return {
     version: 4,
     totalSignals: 0,
@@ -214,7 +213,7 @@ export function upgradeSmartMemory(raw: Partial<SmartEngineMemory> | null): Smar
 
 /**
  * Autonomous Temporal Half-Life Decay (~14-day half-life):
- * Ensures outdated temporary projects gently fade so CSE adapts continuously to current habits.
+ * Ensures outdated temporary projects gently fade so the Smart Engine adapts continuously to current habits.
  */
 export function applyAutonomousDecay(mem: SmartEngineMemory, nowTs = Date.now()): boolean {
   const elapsedMs = nowTs - (mem.lastDecayAt || nowTs);
@@ -928,7 +927,9 @@ export function computeSmartShapedWidgets(
 ): WidgetConfig[] {
   const scores = getBlendedSlotScores(mem.slotWidgetScores, now);
 
-  const copy = structuredClone(widgets);
+  // Shallow-copy primitive widget fields so Svelte reactive proxies never hit
+  // structuredClone (which cannot clone Proxy objects in browsers).
+  const copy = widgets.map((w) => ({ ...w }));
   const visible = copy.filter((w) => w.visible).sort((a, b) => a.order - b.order);
   const hidden = copy.filter((w) => !w.visible);
 
