@@ -1,7 +1,8 @@
 import { extractDomain } from './triage-core';
-import type { ReadLaterItem, TabSession } from '../lib/types';
+import type { CaptureItem, CaptureKind, ReadLaterItem, TabSession } from '../lib/types';
 
 const MENU_READ_LATER_ID = 'cove-save-read-later';
+const MENU_QUICK_CAPTURE_ID = 'cove-quick-capture';
 const AUTO_SNAPSHOT_ALARM = 'cove-auto-snapshot';
 
 async function getLocal<T>(key: string, fallback: T): Promise<T> {
@@ -68,6 +69,21 @@ async function queueReadLaterItem(url: string, title?: string): Promise<void> {
   await setLocal('pending_read_later', [item, ...pending]);
 }
 
+async function queueCaptureItem(text: string, url: string | undefined, kind: CaptureKind): Promise<void> {
+  const cleanText = (text || '').trim().slice(0, 2000);
+  const cleanUrl = url && /^https?:\/\//i.test(url) ? url : undefined;
+  if (!cleanText && !cleanUrl) return;
+  const pending = await getLocal<CaptureItem[]>('pending_captures', []);
+  const item: CaptureItem = {
+    id: `cap-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    kind: kind === 'link' && cleanUrl ? 'link' : kind,
+    text: cleanText || cleanUrl || '',
+    url: kind === 'link' && cleanUrl ? cleanUrl : undefined,
+    createdAt: Date.now()
+  };
+  await setLocal('pending_captures', [item, ...pending].slice(0, 200));
+}
+
 async function applyBlockerRules(domains: string[], active: boolean): Promise<void> {
   if (!chrome.declarativeNetRequest) return;
   const existing = await chrome.declarativeNetRequest.getDynamicRules();
@@ -115,6 +131,11 @@ chrome.runtime.onInstalled.addListener(() => {
       title: 'Save to Cove Read Later',
       contexts: ['page', 'link']
     });
+    chrome.contextMenus.create({
+      id: MENU_QUICK_CAPTURE_ID,
+      title: 'Capture to Cove',
+      contexts: ['selection', 'page', 'link']
+    });
   });
 
   chrome.alarms.create(AUTO_SNAPSHOT_ALARM, { periodInMinutes: 15 });
@@ -125,6 +146,13 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     const targetUrl = info.linkUrl || info.pageUrl || tab?.url || '';
     const title = info.selectionText || tab?.title || extractDomain(targetUrl);
     queueReadLaterItem(targetUrl, title).catch(() => {});
+  } else if (info.menuItemId === MENU_QUICK_CAPTURE_ID) {
+    if (info.selectionText?.trim()) {
+      queueCaptureItem(info.selectionText, undefined, 'note').catch(() => {});
+    } else {
+      const targetUrl = info.linkUrl || info.pageUrl || tab?.url || '';
+      queueCaptureItem(tab?.title || targetUrl, targetUrl, 'link').catch(() => {});
+    }
   }
 });
 
