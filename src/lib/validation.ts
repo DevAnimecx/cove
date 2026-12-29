@@ -1,5 +1,6 @@
 import type {
   BackgroundConfig,
+  CaptureItem,
   CountdownItem,
   CoveSettings,
   FocusSessionRecord,
@@ -9,6 +10,9 @@ import type {
   QuickLinkGroup,
   QuickLinkItem,
   ReadLaterItem,
+  ReaderSettings,
+  CoveMindSettings,
+  RoomConfig,
   RssFeedSource,
   SearchEngine,
   SmartEngineSettings,
@@ -18,8 +22,11 @@ import type {
   TimeAwareSettings,
   TypographySettings,
   WeatherSettings,
-  WidgetConfig
+  WidgetConfig,
+  WorldBackground,
+  WorldConfig
 } from './types';
+import { MAX_CUSTOM_WORLDS } from './defaults.ts';
 import {
   isValidBang,
   normalizeBang,
@@ -50,6 +57,12 @@ export function asOptionalString(value: unknown, maxLength = 500): string | unde
 
 export function asBoolean(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback;
+}
+
+/** CSS colour values in imported backgrounds are strictly six-digit hex. */
+export function asHexColor(value: unknown, fallback: string): string {
+  const text = typeof value === 'string' ? value.trim() : '';
+  return /^#[0-9a-f]{6}$/i.test(text) ? text.toLowerCase() : fallback;
 }
 
 export function asFiniteNumber(
@@ -176,6 +189,36 @@ export function sanitizeNotes(value: unknown): NoteItem[] {
   );
 }
 
+export function sanitizeCaptures(value: unknown): CaptureItem[] {
+  return uniqueById(
+    mapBounded(value, 500, (item) => {
+      if (!isRecord(item)) return null;
+      const id = asTrimmedString(item.id, 80);
+      const text = asTrimmedString(item.text, 2000);
+      if (!id || !text) return null;
+      const kind = asEnum(item.kind, ['task', 'note', 'link'] as const, 'task');
+      if (kind === 'link') {
+        const url = asHttpUrl(item.url ?? text);
+        if (!url) return null;
+        return {
+          id,
+          kind,
+          text: text.slice(0, 2000),
+          url,
+          createdAt: asTimestamp(item.createdAt)
+        };
+      }
+      return {
+        id,
+        kind,
+        text,
+        done: kind === 'task' ? Boolean(item.done) || undefined : undefined,
+        createdAt: asTimestamp(item.createdAt)
+      };
+    })
+  );
+}
+
 function sanitizeSessionTab(value: unknown): TabSessionItem | null {
   if (!isRecord(value)) return null;
   const url = asHttpUrl(value.url);
@@ -184,7 +227,10 @@ function sanitizeSessionTab(value: unknown): TabSessionItem | null {
     url,
     title: asTrimmedString(value.title, 300) || url,
     domain: asTrimmedString(value.domain, 253) || 'web',
-    groupName: asOptionalString(value.groupName, 80),
+    groupName: asOptionalString(
+      typeof value.groupName === 'string' ? value.groupName.replace(/\s+/g, ' ') : value.groupName,
+      80
+    ),
     pinned: typeof value.pinned === 'boolean' ? value.pinned : undefined
   };
 }
@@ -202,6 +248,10 @@ export function sanitizeSessions(value: unknown): TabSession[] {
         createdAt: asTimestamp(item.createdAt),
         context: asEnum(item.context, ['work', 'personal', 'both'] as const, 'both'),
         isAutoSnapshot: typeof item.isAutoSnapshot === 'boolean' ? item.isAutoSnapshot : undefined,
+        updatedAt:
+          typeof item.updatedAt === 'number' && Number.isFinite(item.updatedAt)
+            ? asTimestamp(item.updatedAt)
+            : undefined,
         tabs: mapBounded(item.tabs, 100, sanitizeSessionTab)
       };
     })
@@ -227,6 +277,14 @@ export function sanitizeReadLater(value: unknown): ReadLaterItem[] {
         readingTimeMin: asFiniteNumber(item.readingTimeMin, 0, 0, 600, true) || undefined,
         image: asImageUrl(item.image, 2048),
         note: asOptionalString(item.note, 2000),
+        tags: (() => {
+          const tags = mapBounded(item.tags, 20, (tag) => {
+            const clean = asTrimmedString(tag, 40).toLowerCase();
+            return clean || null;
+          });
+          const unique = [...new Set(tags)];
+          return unique.length ? unique : undefined;
+        })(),
         addedAt: asTimestamp(item.addedAt),
         read: typeof item.read === 'boolean' ? item.read : undefined
       };
@@ -294,16 +352,16 @@ function sanitizeBackground(value: unknown, fallback: BackgroundConfig): Backgro
       ['cloud', 'wallpaper', 'gradient', 'solid', 'local', 'curated'] as const,
       fallback.type
     ),
-    solidColor: asTrimmedString(value.solidColor, 64) || fallback.solidColor,
+    solidColor: asHexColor(value.solidColor, fallback.solidColor),
     gradientId: asTrimmedString(value.gradientId, 64) || fallback.gradientId,
     curatedIndex: asFiniteNumber(value.curatedIndex, fallback.curatedIndex, 0, 7, true),
     localDataUrl: asImageUrl(value.localDataUrl, 5_000_000) ?? fallback.localDataUrl,
     fit: asEnum(value.fit, ['cover', 'contain', 'center'] as const, fallback.fit),
-    dim: asFiniteNumber(value.dim, fallback.dim, 0, 100),
+    dim: asFiniteNumber(value.dim, fallback.dim, 0, 0.65),
     blur: asFiniteNumber(value.blur, fallback.blur, 0, 40),
-    brightness: asFiniteNumber(value.brightness, fallback.brightness, 50, 150),
-    contrast: asFiniteNumber(value.contrast, fallback.contrast, 50, 150),
-    vignette: asFiniteNumber(value.vignette, fallback.vignette, 0, 100),
+    brightness: asFiniteNumber(value.brightness, fallback.brightness, 0.68, 1.32),
+    contrast: asFiniteNumber(value.contrast, fallback.contrast, 0.88, 1.22),
+    vignette: asFiniteNumber(value.vignette, fallback.vignette, 0, 1),
     autoBrightness: asBoolean(value.autoBrightness, fallback.autoBrightness),
     chameleonAccent: asBoolean(value.chameleonAccent, fallback.chameleonAccent),
     unsplashOptIn: asBoolean(value.unsplashOptIn, fallback.unsplashOptIn)
@@ -362,7 +420,8 @@ function sanitizeSoundMix(value: unknown, fallback: SoundLayerMix): SoundLayerMi
     cafe: asFiniteNumber(value.cafe, fallback.cafe, 0, 1),
     whitenoise: asFiniteNumber(value.whitenoise, fallback.whitenoise, 0, 1),
     waves: asFiniteNumber(value.waves, fallback.waves, 0, 1),
-    wind: asFiniteNumber(value.wind, fallback.wind, 0, 1)
+    wind: asFiniteNumber(value.wind, fallback.wind, 0, 1),
+    brown: asFiniteNumber(value.brown, fallback.brown, 0, 1)
   };
 }
 
@@ -375,7 +434,8 @@ function sanitizeFocusRecord(value: unknown): FocusSessionRecord | null {
     completedAt: asTimestamp(value.completedAt),
     minutes: asFiniteNumber(value.minutes, 25, 1, 180, true),
     intention: asTrimmedString(value.intention, 200),
-    neuralMode: typeof value.neuralMode === 'string' ? (value.neuralMode as FocusSessionRecord['neuralMode']) : undefined
+    neuralMode: typeof value.neuralMode === 'string' ? (value.neuralMode as FocusSessionRecord['neuralMode']) : undefined,
+    note: asOptionalString(value.note, 1000)
   };
 }
 
@@ -397,7 +457,7 @@ function sanitizeFocus(value: unknown, fallback: FocusSettings): FocusSettings {
     soundBell: asBoolean(value.soundBell, fallback.soundBell),
     ambientSound: asEnum(
       value.ambientSound,
-      ['none', 'rain', 'cafe', 'whitenoise', 'waves', 'wind'] as const,
+      ['none', 'rain', 'cafe', 'whitenoise', 'waves', 'wind', 'brown'] as const,
       fallback.ambientSound
     ),
     ambientVolume: asFiniteNumber(value.ambientVolume, fallback.ambientVolume, 0, 1),
@@ -420,7 +480,46 @@ function sanitizeFocus(value: unknown, fallback: FocusSettings): FocusSettings {
       true
     ),
     totalFocusMinutes: asFiniteNumber(value.totalFocusMinutes, fallback.totalFocusMinutes, 0, 10_000_000, true),
-    history: mapBounded(value.history, 500, sanitizeFocusRecord)
+    history: mapBounded(value.history, 500, sanitizeFocusRecord),
+    dismissedSoundKey: asTrimmedString(value.dismissedSoundKey, 120)
+  };
+}
+
+function sanitizeReader(value: unknown, fallback: ReaderSettings): ReaderSettings {
+  if (!isRecord(value)) return { ...fallback };
+  return {
+    fontMode: asEnum(value.fontMode, ['serif', 'sans'] as const, fallback.fontMode),
+    fontScale: asEnum(value.fontScale, ['sm', 'md', 'lg'] as const, fallback.fontScale),
+    paperTone: asEnum(value.paperTone, ['glass', 'paper', 'night'] as const, fallback.paperTone)
+  };
+}
+
+/** Chat-completions endpoint chosen by the user: https, or http on loopback only. */
+function asMindEndpoint(value: unknown): string {
+  const text = asTrimmedString(value, 500);
+  if (!text) return '';
+  try {
+    const url = new URL(text);
+    if (url.username || url.password) return '';
+    if (url.protocol === 'https:') return url.toString();
+    if (
+      url.protocol === 'http:' &&
+      (url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]')
+    ) {
+      return url.toString();
+    }
+  } catch {
+    // fall through
+  }
+  return '';
+}
+
+function sanitizeMind(value: unknown, fallback: CoveMindSettings): CoveMindSettings {
+  if (!isRecord(value)) return { ...fallback };
+  return {
+    enabled: typeof value.enabled === 'boolean' ? value.enabled : fallback.enabled,
+    endpoint: asMindEndpoint(value.endpoint),
+    model: asTrimmedString(value.model, 120)
   };
 }
 
@@ -476,28 +575,37 @@ function sanitizeSearchEngines(value: unknown, fallback: SearchEngine[]): Search
   return engines;
 }
 
+const WIDGET_TYPES = [
+  'quicklinks',
+  'triage',
+  'notes',
+  'focus',
+  'readlater',
+  'rss',
+  'weather',
+  'clock',
+  'countdown',
+  'iframe'
+] as const;
+
+function asOptionalBoundedInt(value: unknown, min: number, max: number): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
+  return asFiniteNumber(value, min, min, max, true);
+}
+
 function sanitizeWidgets(value: unknown, fallback: WidgetConfig[]): WidgetConfig[] {
   const widgets = uniqueById(
     mapBounded(value, 50, (item) => {
       if (!isRecord(item)) return null;
       const id = asTrimmedString(item.id, 80);
-      const type = asEnum(
-        item.type,
-        [
-          'quicklinks',
-          'triage',
-          'notes',
-          'focus',
-          'readlater',
-          'rss',
-          'weather',
-          'clock',
-          'countdown',
-          'iframe'
-        ] as const,
-        'notes'
-      );
+      const type = asEnum(item.type, WIDGET_TYPES, 'notes');
       if (!id) return null;
+      const colSpan = asOptionalBoundedInt(item.colSpan, 1, 6);
+      const rowSpan = asOptionalBoundedInt(item.rowSpan, 1, 3);
+      const density =
+        item.density === undefined
+          ? undefined
+          : asEnum(item.density, ['airy', 'balanced', 'compact'] as const, 'balanced');
       return {
         id,
         type,
@@ -507,11 +615,169 @@ function sanitizeWidgets(value: unknown, fallback: WidgetConfig[]): WidgetConfig
         order: asFiniteNumber(item.order, 0, 0, 1000, true),
         pinned: typeof item.pinned === 'boolean' ? item.pinned : undefined,
         iframeUrl: asHttpUrl(item.iframeUrl) ?? undefined,
-        iframeTitle: asOptionalString(item.iframeTitle, 120)
+        iframeTitle: asOptionalString(item.iframeTitle, 120),
+        ...(colSpan !== undefined ? { colSpan } : {}),
+        ...(rowSpan !== undefined ? { rowSpan } : {}),
+        ...(density !== undefined ? { density } : {})
       };
     })
   );
-  return widgets.length > 0 ? widgets : fallback;
+  return widgets.length > 0 ? widgets : structuredClone(fallback);
+}
+
+function sanitizeRoomWidgetVisibility(
+  value: unknown,
+  fallback: Record<string, boolean>
+): Record<string, boolean> {
+  if (!isRecord(value)) return { ...fallback };
+  const visibility: Record<string, boolean> = {};
+  for (const type of WIDGET_TYPES) {
+    if (typeof value[type] === 'boolean') {
+      visibility[type] = value[type];
+    } else if (typeof fallback[type] === 'boolean') {
+      visibility[type] = fallback[type];
+    }
+  }
+  return Object.keys(visibility).length > 0 ? visibility : { ...fallback };
+}
+
+function sanitizeRoomAtmosphere(value: unknown, fallback: RoomConfig['atmosphere']) {
+  if (!isRecord(value)) return structuredClone(fallback);
+  return {
+    preset: asEnum(
+      value.preset,
+      ['cobalt', 'harbor', 'nordic', 'cedar', 'dusk'] as const,
+      fallback.preset
+    ),
+    backgroundType: asEnum(
+      value.backgroundType,
+      ['cloud', 'wallpaper', 'gradient', 'solid', 'local', 'curated'] as const,
+      fallback.backgroundType
+    ),
+    sceneIndex: asFiniteNumber(value.sceneIndex, fallback.sceneIndex, 0, 7, true),
+    gradientId: asTrimmedString(value.gradientId, 64) || fallback.gradientId,
+    solidColor: asHexColor(value.solidColor, fallback.solidColor)
+  };
+}
+
+function sanitizeRoomSound(value: unknown, fallback: RoomConfig['sound']): RoomConfig['sound'] {
+  if (!isRecord(value)) return structuredClone(fallback);
+  return {
+    soundMix: sanitizeSoundMix(value.soundMix, fallback.soundMix),
+    neuralMode: asEnum(
+      value.neuralMode,
+      ['off', 'deep_focus', 'creative_flow', 'calm_read', 'unwind'] as const,
+      fallback.neuralMode
+    )
+  };
+}
+
+export function sanitizeRooms(value: unknown, fallback: RoomConfig[]): RoomConfig[] {
+  const fallbackById = new Map(fallback.map((room) => [room.id, room]));
+  const rooms = uniqueById(
+    mapBounded(value, 12, (item) => {
+      if (!isRecord(item)) return null;
+      const id = asTrimmedString(item.id, 80);
+      const name = asTrimmedString(item.name, 40);
+      if (!id || !name) return null;
+      const fallbackRoom = fallbackById.get(id);
+      const fallbackAtmosphere = fallbackRoom?.atmosphere ?? fallback[0].atmosphere;
+      const fallbackSound = fallbackRoom?.sound ?? fallback[0].sound;
+      const fallbackVisibility =
+        fallbackRoom?.widgetVisibility ?? fallback[0].widgetVisibility;
+      const groupIds = Array.isArray(item.quickLinkGroupIds)
+        ? [
+            ...new Set(
+              item.quickLinkGroupIds
+                .slice(0, 40)
+                .map((entry) => asTrimmedString(entry, 80))
+                .filter(Boolean)
+            )
+          ]
+        : [...((fallbackRoom?.quickLinkGroupIds ?? fallback[0].quickLinkGroupIds) ?? [])];
+      return {
+        id,
+        name,
+        widgetVisibility: sanitizeRoomWidgetVisibility(item.widgetVisibility, fallbackVisibility),
+        quickLinkGroupIds: groupIds,
+        atmosphere: sanitizeRoomAtmosphere(item.atmosphere, fallbackAtmosphere),
+        sound: sanitizeRoomSound(item.sound, fallbackSound)
+      };
+    })
+  );
+  return rooms.length > 0 ? rooms : structuredClone(fallback);
+}
+
+const WORLD_BACKGROUND_TYPES = ['cloud', 'wallpaper', 'gradient', 'solid'] as const;
+const WORLD_PRESETS = ['cobalt', 'harbor', 'nordic', 'cedar', 'dusk'] as const;
+
+function sanitizeWorldBackground(value: unknown, fallback: WorldBackground): WorldBackground {
+  if (!isRecord(value)) return { ...fallback };
+  return {
+    type: asEnum(value.type, WORLD_BACKGROUND_TYPES, fallback.type),
+    solidColor: asHexColor(value.solidColor, fallback.solidColor),
+    gradientId: asTrimmedString(value.gradientId, 64) || fallback.gradientId,
+    curatedIndex: asFiniteNumber(value.curatedIndex, fallback.curatedIndex, 0, 7, true),
+    fit: asEnum(value.fit, ['cover', 'contain', 'center'] as const, fallback.fit),
+    dim: asFiniteNumber(value.dim, fallback.dim, 0, 0.65),
+    blur: asFiniteNumber(value.blur, fallback.blur, 0, 40),
+    brightness: asFiniteNumber(value.brightness, fallback.brightness, 0.68, 1.32),
+    contrast: asFiniteNumber(value.contrast, fallback.contrast, 0.88, 1.22),
+    vignette: asFiniteNumber(value.vignette, fallback.vignette, 0, 1),
+    autoBrightness: asBoolean(value.autoBrightness, fallback.autoBrightness),
+    chameleonAccent: asBoolean(value.chameleonAccent, fallback.chameleonAccent)
+  };
+}
+
+/**
+ * Starter Worlds are immutable app assets and are always restored from the
+ * trusted fallback. Imports may add bounded custom Worlds with unique ids and
+ * names; custom Worlds can never claim built-in status or reference a local
+ * upload/remote URL. Output is detached from untrusted input.
+ */
+export function sanitizeWorlds(value: unknown, fallback: WorldConfig[]): WorldConfig[] {
+  const starters = fallback.filter((world) => world.builtIn);
+  const seenIds = new Set(starters.map((world) => world.id));
+  const starterNames = new Set(
+    starters.map((world) => world.name.trim().replace(/\s+/g, ' ').toLowerCase())
+  );
+  const baseBackground: WorldBackground = starters[0]?.background ?? {
+    type: 'cloud',
+    solidColor: '#070b16',
+    gradientId: 'sheltered-cove',
+    curatedIndex: 1,
+    fit: 'cover',
+    dim: 0.2,
+    blur: 0,
+    brightness: 1,
+    contrast: 1.02,
+    vignette: 0.22,
+    autoBrightness: true,
+    chameleonAccent: false
+  };
+  const custom: WorldConfig[] = [];
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      if (custom.length >= MAX_CUSTOM_WORLDS) break;
+      if (!isRecord(item)) continue;
+      const id = asTrimmedString(item.id, 80);
+      const name = asTrimmedString(item.name, 40).replace(/\s+/g, ' ');
+      if (!id || !name || seenIds.has(id)) continue;
+      const nameKey = name.toLowerCase();
+      if (starterNames.has(nameKey)) continue;
+      seenIds.add(id);
+      starterNames.add(nameKey);
+      custom.push({
+        id,
+        name,
+        subtitle: asTrimmedString(item.subtitle, 100) || 'Captured local scene & optics',
+        builtIn: false,
+        preset: asEnum(item.preset, WORLD_PRESETS, 'cobalt'),
+        background: sanitizeWorldBackground(item.background, baseBackground)
+      });
+    }
+  }
+  return [...structuredClone(starters), ...custom];
 }
 
 export function sanitizeImportedSettings(raw: unknown, base: CoveSettings): CoveSettings {
@@ -526,8 +792,13 @@ export function sanitizeImportedSettings(raw: unknown, base: CoveSettings): Cove
   out.preset = asEnum(raw.preset, ['cobalt', 'harbor', 'nordic', 'cedar', 'dusk'] as const, base.preset);
   out.layoutMode = asEnum(
     raw.layoutMode,
-    ['dashboard', 'discover', 'ambient', 'focus', 'minimal', 'blank'] as const,
+    ['dashboard', 'discover', 'ambient', 'stillwater', 'focus', 'minimal', 'blank'] as const,
     base.layoutMode
+  );
+  out.layoutDensity = asEnum(
+    raw.layoutDensity,
+    ['airy', 'balanced', 'compact'] as const,
+    base.layoutDensity
   );
   out.clockStyle = asEnum(raw.clockStyle, ['editorial', 'serif', 'segmented', 'bold'] as const, base.clockStyle);
   out.typography = sanitizeTypography(raw.typography, base.typography);
@@ -556,7 +827,15 @@ export function sanitizeImportedSettings(raw: unknown, base: CoveSettings): Cove
   out.smartEngine = sanitizeSmartEngine(raw.smartEngine, base.smartEngine);
   out.weather = sanitizeWeather(raw.weather, base.weather);
   out.focus = sanitizeFocus(raw.focus, base.focus);
+  out.reader = sanitizeReader(raw.reader, base.reader);
+  out.mind = sanitizeMind(raw.mind, base.mind);
   out.searchEngines = sanitizeSearchEngines(raw.searchEngines, base.searchEngines);
   out.widgets = sanitizeWidgets(raw.widgets, base.widgets);
+  out.rooms = sanitizeRooms(raw.rooms, base.rooms);
+  const requestedRoomId = asTrimmedString(raw.activeRoomId, 80);
+  out.activeRoomId = out.rooms.some((room) => room.id === requestedRoomId)
+    ? requestedRoomId
+    : out.rooms[0].id;
+  out.worlds = sanitizeWorlds(raw.worlds, base.worlds);
   return out;
 }
