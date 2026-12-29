@@ -141,7 +141,7 @@
         {/each}
       </div>
 
-      <div class="palette-list" role="listbox">
+      <div class="palette-list" role="listbox" aria-label="Commands and results">
         {#if instantResult}
           <button type="button" class="instant-banner" onclick={runInstant}>
             <span class="ib-ico">
@@ -211,14 +211,14 @@
         {/if}
       </div>
 
-      <footer class="palette-footer">
+      <div class="palette-footer">
         <span>
           Tips: <code>18% of 4800</code> · <code>focus 45</code> · <code>save session: work</code>
         </span>
         <span class="mono">
           {filteredResults.totalIndexed} indexed · {filteredResults.elapsedMs}ms
         </span>
-      </footer>
+      </div>
     </div>
   </div>
 {/if}
