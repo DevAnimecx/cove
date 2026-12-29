@@ -1,5 +1,6 @@
 <script lang="ts">
   import { NEURAL_MODES } from '../../lib/audio';
+  import { suggestNeuralSound } from '../../lib/focus-review';
   import { cove } from '../../lib/state.svelte';
   import type { NeuralModeId } from '../../lib/types';
   import Icon from './Icon.svelte';
@@ -30,6 +31,25 @@
   const ringCircumference = 2 * Math.PI * 116;
   const strokeOffset = $derived(ringCircumference * (1 - progressRatio));
 
+  const soundSuggestion = $derived(
+    suggestNeuralSound({
+      hour: cove.now.getHours(),
+      focusPhase: cove.focusPhase,
+      history: cove.settings.focus.history || [],
+      dismissedKey: cove.settings.focus.dismissedSoundKey || '',
+      now: cove.now
+    })
+  );
+  const showSuggestion = $derived(
+    Boolean(
+      soundSuggestion &&
+        !(
+          cove.audioPlaying &&
+          cove.settings.focus.neuralMode === soundSuggestion.mode
+        )
+    )
+  );
+
   function fmt(sec: number): string {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
@@ -52,7 +72,8 @@
   }
 </script>
 
-<section class="focus-sanctuary" aria-label="Focus Sanctuary">
+<main class="focus-sanctuary" aria-label="Focus Sanctuary">
+  <h1 class="sr-only">Focus Sanctuary</h1>
   <div class="sanctuary-center">
     <div class="intention-row">
       {#if editingIntention}
@@ -175,6 +196,43 @@
       </button>
     </div>
 
+    {#if showSuggestion && soundSuggestion}
+      <div class="sound-suggestion" role="note" aria-label="Suggested focus sound">
+        <div class="ss-copy">
+          <span class="ss-eyebrow">
+            Suggested sound
+            <span class="ss-basis">
+              {soundSuggestion.basis === 'break'
+                ? 'Break mode'
+                : soundSuggestion.basis === 'history'
+                  ? 'Your recent pattern'
+                  : 'Time of day'}
+            </span>
+          </span>
+          <strong>{soundSuggestion.label}</strong>
+          <span class="ss-reason">{soundSuggestion.reason}</span>
+        </div>
+        <div class="ss-actions">
+          <button
+            type="button"
+            class="ss-try"
+            onclick={() => cove.setNeuralMode(soundSuggestion.mode, true)}
+          >
+            Try it
+          </button>
+          <button
+            type="button"
+            class="ss-dismiss"
+            onclick={() => cove.dismissSoundSuggestion(soundSuggestion.key)}
+            aria-label={`Not now: dismiss ${soundSuggestion.label} sound suggestion for today`}
+            title="Hide this suggestion for today"
+          >
+            Not now
+          </button>
+        </div>
+      </div>
+    {/if}
+
     <!-- Focus Sound Dock -->
     <div class="sanctuary-dock">
       <div class="sc-strip">
@@ -222,6 +280,13 @@
           <Icon name="shield" size={13} />
           <span>{cove.settings.focus.blockedDomains.length} distracting sites paused</span>
         </button>
+        <button
+          type="button"
+          class="review-pill"
+          onclick={() => (cove.focusReviewOpen = true)}
+        >
+          Review week
+        </button>
       </div>
 
       {#if showBlocker}
@@ -250,7 +315,7 @@
       {/if}
     </div>
   </div>
-</section>
+</main>
 
 <style>
   .focus-sanctuary {
@@ -323,8 +388,8 @@
     transition: all var(--dur-fast) var(--ease-calm);
   }
   .ph-pill.active {
-    background: var(--accent);
-    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 68%, #0b1226);
+    border-color: transparent;
     color: var(--accent-ink);
     font-weight: 600;
   }
@@ -439,6 +504,96 @@
     place-items: center;
   }
 
+  .sound-suggestion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    width: 100%;
+    max-width: 520px;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    text-align: left;
+    border-radius: 18px;
+    background: var(--surface-card);
+    backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-card);
+  }
+  .ss-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+  .ss-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .ss-basis {
+    padding: 1px 6px;
+    border-radius: var(--r-pill);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    letter-spacing: 0.02em;
+    text-transform: none;
+    font-weight: 560;
+  }
+  .ss-copy strong {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .ss-reason {
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--text-secondary);
+  }
+  .ss-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .ss-try {
+    padding: 5px 11px;
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--accent) 68%, #0b1226);
+    color: var(--accent-ink);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .ss-try:hover {
+    filter: brightness(1.06);
+  }
+  .ss-dismiss {
+    padding: 5px 8px;
+    border-radius: var(--r-pill);
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .ss-dismiss:hover {
+    color: var(--text-primary);
+    background: var(--surface-hover);
+  }
+  .review-pill {
+    color: var(--accent-text);
+    font-weight: 560;
+    padding: 2px 8px;
+    border-radius: var(--r-pill);
+  }
+  .review-pill:hover {
+    background: var(--surface-hover);
+  }
+
   .sanctuary-dock {
     display: flex;
     flex-direction: column;
@@ -480,7 +635,7 @@
     background: var(--surface-hover);
   }
   .sc-chip.active {
-    background: var(--accent);
+    background: color-mix(in srgb, var(--accent) 68%, #0b1226);
     color: var(--accent-ink);
     font-weight: 560;
   }
