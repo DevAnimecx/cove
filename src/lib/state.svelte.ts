@@ -21,6 +21,14 @@ import {
   updateLaunchedTabTitle
 } from './browser';
 import {
+  appendChecklistToNote,
+  captureChecklistLine,
+  captureLinkNote,
+  captureNoteTitle,
+  MAX_CAPTURES,
+  parseCaptureInput
+} from './capture';
+import {
   createDefaultSettings,
   CURATED_WALLPAPERS,
   DEFAULT_COUNTDOWNS,
@@ -29,8 +37,18 @@ import {
   DEFAULT_QUICKLINKS,
   DEFAULT_READ_LATER,
   DEFAULT_RSS_FEEDS,
-  DEFAULT_SESSIONS
+  DEFAULT_SESSIONS,
+  MAX_CUSTOM_WORLDS
 } from './defaults';
+import {
+  countCustomWorlds,
+  hasWorldNameConflict,
+  normalizeWorldName,
+  worldBackgroundFromLive,
+  worldMatchesLive,
+  worldSceneLabel
+} from './worlds';
+import type { CoveMindTaskId } from './mind';
 import { extractReadableArticle, parseNetscapeBookmarksHtml } from './reader';
 import { parseFeedXml } from './rss-parser';
 import {
@@ -49,9 +67,13 @@ import {
   recordAutopilotAction,
   recordPulseFeedback,
   recordSmartInteraction,
-  upgradeSmartMemory,
   type SmartPulseSuggestion
 } from './smart-engine';
+import {
+  BACKUP_SCHEMA_VERSION,
+  migrateSmartMemory,
+  migrateStoredSettings
+} from './migrations';
 import {
   createDefaultDiscoverProfile,
   fetchAllDiscoverStories,
@@ -100,8 +122,8 @@ import {
   type UpdateCheckResult
 } from './update-check';
 import {
+  sanitizeCaptures,
   sanitizeCountdowns,
-  sanitizeImportedSettings,
   sanitizeNotes,
   sanitizeQuickLinkGroups,
   sanitizeQuickLinks,
@@ -109,12 +131,28 @@ import {
   sanitizeRssFeeds,
   sanitizeSessions
 } from './validation';
+import {
+  SESSION_LIST_LIMIT,
+  deleteSessionFromList,
+  normalizeSessionName,
+  parseSessionUrls,
+  recaptureSessionInList,
+  renameSessionInList,
+  sessionDefaultName,
+  snapshotTabsForSession,
+  summarizeWorkspace,
+  type SessionScope
+} from './workspace';
 import type {
   AutonomyMode,
   BrowserTabItem,
+  CaptureItem,
+  CaptureKind,
   CountdownItem,
   CoveFullExport,
+  CoveMindSettings,
   CoveSettings,
+  GridDensity,
   LayoutMode,
   NeuralDepth,
   NeuralModeId,
@@ -122,6 +160,8 @@ import type {
   QuickLinkGroup,
   QuickLinkItem,
   ReadLaterItem,
+  ReaderSettings,
+  RoomConfig,
   RssEntry,
   RssFeedSource,
   SettingsSectionId,
@@ -134,10 +174,11 @@ import type {
   WeatherDailyPoint,
   WeatherHourlyPoint,
   WidgetSize,
-  WidgetType
+  WidgetType,
+  WorldConfig
 } from './types';
 
-const SOUNDSCAPE_CYCLE: SoundscapeId[] = ['none', 'waves', 'rain', 'cafe', 'whitenoise', 'wind'];
+const SOUNDSCAPE_CYCLE: SoundscapeId[] = ['none', 'waves', 'rain', 'cafe', 'whitenoise', 'wind', 'brown'];
 
 export interface GeocodedCityOption {
   name: string;
@@ -160,6 +201,7 @@ class CoveStore {
   rssLoading = $state(false);
   rssError = $state<string | null>(null);
   countdowns = $state<CountdownItem[]>(structuredClone(DEFAULT_COUNTDOWNS));
+  captures = $state<CaptureItem[]>([]);
 
   weatherCache = $state<WeatherCache | null>(null);
   weatherLoading = $state(false);
@@ -178,6 +220,8 @@ class CoveStore {
     computedInMs: 0
   });
 
+  workspaceSummary = $derived.by(() => summarizeWorkspace(this.openTabs));
+
   localWallpaperUrl = $state<string | undefined>(undefined);
 
   atmosphere = $state<WallpaperAtmosphere>(
@@ -193,6 +237,14 @@ class CoveStore {
   // Full-Page Settings Studio & Overlays
   commandPaletteOpen = $state(false);
   commandInitialQuery = $state('');
+  captureModalOpen = $state(false);
+  sidekickOpen = $state(false);
+  focusReviewOpen = $state(false);
+  libraryOpen = $state(false);
+  mindModalOpen = $state(false);
+  onboardingOpen = $state(false);
+  /** Session-only Cove Mind API key; never written to settings or backups. */
+  mindApiKey = $state('');
   settingsOpen = $state(false);
   settingsTab = $state<SettingsSectionId>('general');
   smartModalOpen = $state(false);
@@ -229,7 +281,7 @@ class CoveStore {
 
   now = $state<Date>(new Date());
 
-  // Focus Pomodoro & Neural Sound Runtime State
+  // Focus Pomodoro & Focus Sound Runtime State
   focusRunning = $state(false);
   focusPhase = $state<'work' | 'break' | 'longBreak'>('work');
   focusRemainingSec = $state(25 * 60);
@@ -245,14 +297,15 @@ class CoveStore {
     searchSuggest: 0,
     wallpaper: 0,
     favicons: 0,
-    telemetry: 0
+    telemetry: 0,
+    mind: 0
   });
 
   hydrated = $state(false);
   isExtension = isExtensionContext();
 
   // GitHub release updates (checked against the live repository, cached 6h)
-  currentVersion = $state(getExtensionVersion() || '0.1.2');
+  currentVersion = $state(getExtensionVersion() || __COVE_VERSION__);
   latestVersion = $state('');
   updateAvailable = $state(false);
   updateStatus = $state<'idle' | 'checking' | 'current' | 'available' | 'error'>('idle');
@@ -265,6 +318,17 @@ class CoveStore {
   private notesDebounceTimer: number | null = null;
   private smartSaveTimer: number | null = null;
   private lastAutoSceneSlot = '';
+
+  activeRoom = $derived.by<RoomConfig>(() => {
+    const rooms = this.settings.rooms;
+    return rooms.find((room) => room.id === this.settings.activeRoomId) ?? rooms[0];
+  });
+
+  /** Quick-link groups visible in the active Room, in the user's group order. */
+  roomQuickLinkGroups = $derived.by<QuickLinkGroup[]>(() => {
+    const allowed = new Set(this.activeRoom?.quickLinkGroupIds ?? []);
+    return this.quickLinkGroups.filter((group) => allowed.has(group.id));
+  });
 
   activeContext = $derived.by<'work' | 'personal'>(() => {
     const ta = this.settings.timeAware;
@@ -332,7 +396,7 @@ class CoveStore {
   });
 
   activeAudioLabel = $derived.by<string>(() => {
-    if (!this.audioPlaying) return 'Neural Sound';
+    if (!this.audioPlaying) return 'Focus Sound';
     const nm = this.settings.focus.neuralMode;
     if (nm && nm !== 'off' && NEURAL_MODES[nm]) {
       return `${NEURAL_MODES[nm].shortLabel} · ${NEURAL_MODES[nm].hz}Hz`;
@@ -346,9 +410,10 @@ class CoveStore {
       if (k === 'rain') return 'Gentle Rain';
       if (k === 'cafe') return 'Quiet Café';
       if (k === 'whitenoise') return 'Velvet Noise';
+      if (k === 'brown') return 'Deep Brown Noise';
       return 'Pine Wind';
     }
-    return 'Neural Sound';
+    return 'Focus Sound';
   });
 
   smartStatus = $derived.by(() => getEvolutionStatus(this.smartMemory, this.now));
@@ -407,12 +472,14 @@ class CoveStore {
       savedSessions,
       savedFeeds,
       savedCountdowns,
+      savedCaptures,
       savedWeatherCache,
       savedRssCache,
       savedReadLater,
       savedWallpaperBlob,
       savedDiscoverProfile,
-      savedDiscoverCache
+      savedDiscoverCache,
+      savedOnboardingDismissed
     ] = await Promise.all([
       storageGet<CoveSettings | null>('settings', null),
       storageGet<SmartEngineMemory | null>('smartMemory', null),
@@ -422,85 +489,55 @@ class CoveStore {
       storageGet<TabSession[] | null>('sessions', null),
       storageGet<RssFeedSource[] | null>('rssFeeds', null),
       storageGet<CountdownItem[] | null>('countdowns', null),
+      storageGet<CaptureItem[] | null>('captures', null),
       storageGet<WeatherCache | null>('weatherCache', null),
       storageGet<RssEntry[] | null>('rssCache', null),
       idbGetReadLater(DEFAULT_READ_LATER),
       idbGetBlob('localWallpaper'),
       storageGet<DiscoverInterestProfile | null>('discoverProfile', null),
-      storageGet<{ fetchedAt: number; stories: DiscoverStory[] } | null>('discoverCache', null)
+      storageGet<{ fetchedAt: number; stories: DiscoverStory[] } | null>('discoverCache', null),
+      storageGet<boolean>('onboardingDismissed', false)
     ]);
 
-    if (savedSettings && savedSettings.version >= 4) {
-      const def = createDefaultSettings();
-      const mergedEngines = (savedSettings.searchEngines || def.searchEngines).map((se) => {
-        const match = def.searchEngines.find((d) => d.id === se.id);
-        return {
-          ...se,
-          bang: se.bang || match?.bang || `!${se.id}`,
-          aliases: se.aliases || match?.aliases || [],
-          domain: se.domain || match?.domain || extractDomain(se.urlTemplate)
-        };
-      });
-      const migrateToMidnightDark = (savedSettings.version || 0) < 8;
-
-      this.settings = {
-        ...def,
-        ...savedSettings,
-        version: 8,
-        theme: migrateToMidnightDark ? 'dark' : savedSettings.theme || def.theme,
-        preset: migrateToMidnightDark ? 'cobalt' : savedSettings.preset || def.preset,
-        typography: { ...def.typography, ...(savedSettings.typography || {}) },
-        background: migrateToMidnightDark
-          ? { ...def.background }
-          : { ...def.background, ...(savedSettings.background || {}) },
-        timeAware: { ...def.timeAware, ...(savedSettings.timeAware || {}) },
-        smartEngine: { ...def.smartEngine, ...(savedSettings.smartEngine || {}) },
-        weather: { ...def.weather, ...(savedSettings.weather || {}) },
-        focus: {
-          ...def.focus,
-          ...(savedSettings.focus || {}),
-          soundMix: { ...def.focus.soundMix, ...(savedSettings.focus?.soundMix || {}) },
-          history: savedSettings.focus?.history || []
-        },
-        searchEngines: mergedEngines
-      };
-      if (migrateToMidnightDark) {
-        await storageSet('settings', this.settings);
-      }
-      if (this.settings.layoutMode === 'minimal') {
-        this.settings.layoutMode = 'ambient';
-      }
-      if (savedGroups?.length) this.quickLinkGroups = savedGroups;
-      if (savedLinks?.length) this.quickLinks = savedLinks;
-      if (savedNotes?.length) this.notes = savedNotes;
-      if (savedSessions) this.sessions = savedSessions;
-      if (savedFeeds) {
-        // Upgrade legacy slow hnrss feed to verified fast feed automatically
-        this.rssFeeds = savedFeeds.filter((f) => !f.url.includes('hnrss.org'));
-        if (this.rssFeeds.length === 0) {
-          this.rssFeeds = structuredClone(DEFAULT_RSS_FEEDS);
-        }
-      }
-      if (savedCountdowns) this.countdowns = savedCountdowns;
-      this.readLater = savedReadLater;
-    } else if (savedSettings) {
-      const def = createDefaultSettings();
-      this.settings = {
-        ...def,
-        version: 8,
-        userName: savedSettings.userName || '',
-        theme: 'dark',
-        preset: 'cobalt',
-        clockStyle: savedSettings.clockStyle || def.clockStyle,
-        language: savedSettings.language || def.language,
-        background: { ...def.background }
-      };
+    const migratedSettings = migrateStoredSettings(savedSettings);
+    this.settings = migratedSettings.settings;
+    if (migratedSettings.changed) {
       await storageSet('settings', this.settings);
+    }
+    if (migratedSettings.resetReadLater) {
       await idbSaveAllReadLater([]);
     }
+    if (savedGroups?.length) this.quickLinkGroups = savedGroups;
+    if (savedLinks?.length) this.quickLinks = savedLinks;
+    if (savedNotes?.length) this.notes = savedNotes;
+    if (savedSessions) {
+      const cleanSessions = sanitizeSessions(savedSessions);
+      this.sessions = cleanSessions;
+      if (JSON.stringify(cleanSessions) !== JSON.stringify(savedSessions)) {
+        await storageSet('sessions', cleanSessions);
+      }
+    }
+    if (savedFeeds) {
+      // Upgrade legacy slow hnrss feed to verified fast feed automatically
+      this.rssFeeds = savedFeeds.filter((f) => !f.url.includes('hnrss.org'));
+      if (this.rssFeeds.length === 0) {
+        this.rssFeeds = structuredClone(DEFAULT_RSS_FEEDS);
+      }
+    }
+    if (savedCountdowns) this.countdowns = savedCountdowns;
+    if (savedCaptures) {
+      const cleanCaptures = sanitizeCaptures(savedCaptures);
+      this.captures = cleanCaptures;
+      if (JSON.stringify(cleanCaptures) !== JSON.stringify(savedCaptures)) {
+        await storageSet('captures', cleanCaptures);
+      }
+    }
+    this.readLater = savedReadLater;
 
-    if (savedSmartMemory && savedSmartMemory.version >= 2) {
-      this.smartMemory = upgradeSmartMemory(savedSmartMemory);
+    const migratedMemory = migrateSmartMemory(savedSmartMemory);
+    this.smartMemory = migratedMemory.memory;
+    if (migratedMemory.applied.length > 0) {
+      await storageSet('smartMemory', this.smartMemory);
     }
 
     if (savedWeatherCache) this.weatherCache = savedWeatherCache;
@@ -526,9 +563,9 @@ class CoveStore {
     if (typeof window !== 'undefined') {
       const syncFromHash = () => {
         const h = window.location.hash.replace(/^#/, '').toLowerCase();
-        if (h === 'discover' || h === 'focus' || h === 'ambient') {
+        if (h === 'discover' || h === 'focus' || h === 'ambient' || h === 'stillwater') {
           this.settings.layoutMode = h;
-        } else if (h === 'home' || h === 'dashboard' || h === 'workspace') {
+        } else if (h === 'home' || h === 'dashboard' || h === 'workspace' || h === 'rooms') {
           this.settings.layoutMode = 'dashboard';
         }
       };
@@ -544,9 +581,21 @@ class CoveStore {
         await storageSet('pending_read_later', []);
         await idbSaveAllReadLater(this.readLater);
       }
+      const pendingCaptures = await storageGet<CaptureItem[]>('pending_captures', []);
+      if (pendingCaptures.length > 0) {
+        this.captures = sanitizeCaptures([...pendingCaptures, ...this.captures]);
+        await storageSet('pending_captures', []);
+        await storageSet('captures', this.captures);
+      }
     }
 
     this.focusRemainingSec = this.settings.focus.workMinutes * 60;
+    this.onboardingOpen = !this.settings.onboardingDismissed && !savedOnboardingDismissed;
+    try {
+      this.mindApiKey = window.sessionStorage.getItem('cove:mind-key') || '';
+    } catch {
+      this.mindApiKey = '';
+    }
     this.applyDomTheme();
     await this.refreshWallpaperAtmosphere();
     this.hydrated = true;
@@ -574,6 +623,8 @@ class CoveStore {
       chrome.tabs.onCreated.addListener(debouncedRefresh);
       chrome.tabs.onRemoved.addListener(debouncedRefresh);
       chrome.tabs.onUpdated.addListener(debouncedRefresh);
+      chrome.tabGroups?.onUpdated?.addListener(debouncedRefresh);
+      chrome.tabGroups?.onRemoved?.addListener(debouncedRefresh);
     }
   }
 
@@ -597,7 +648,15 @@ class CoveStore {
         ? getAutonomousCircadianSceneIndex(this.smartMemory, this.now)
         : { index: getPredictedSceneIndex(this.smartMemory, this.now) ?? -1, isLearned: true };
 
-    if (targetIdx >= 0 && targetIdx !== this.settings.background.curatedIndex) {
+    // Rooms keep the atmosphere the user saved for them. Circadian wallpaper
+    // harmony only evolves the primary Plan room, so switching to Read, Write
+    // or a custom Room always restores its own scene. An explicitly applied
+    // World (or a live look matching one) is never overridden automatically.
+    const liveMatchesWorld = this.settings.worlds.some((world) =>
+      worldMatchesLive(world, this.settings.background, this.settings.preset)
+    );
+    const allowCircadianScene = this.settings.activeRoomId === 'room-plan' && !liveMatchesWorld;
+    if (allowCircadianScene && targetIdx >= 0 && targetIdx !== this.settings.background.curatedIndex) {
       const sc = CURATED_WALLPAPERS[targetIdx];
       this.settings.background.curatedIndex = targetIdx;
       if (sc) this.settings.background.gradientId = sc.id;
@@ -1231,6 +1290,8 @@ class CoveStore {
     const w = this.settings.widgets.find((item) => item.id === widgetId);
     if (!w) return;
     w.size = size;
+    // A size change returns the card to size-derived layout spans.
+    w.colSpan = undefined;
     this.saveSettings();
   }
 
@@ -1239,6 +1300,35 @@ class CoveStore {
     if (!w) return;
     const sizes: WidgetSize[] = ['S', 'M', 'L'];
     w.size = sizes[(sizes.indexOf(w.size) + 1) % sizes.length];
+    w.colSpan = undefined;
+    this.saveSettings();
+  }
+
+  public setWidgetColSpan(widgetId: string, colSpan: number): void {
+    const w = this.settings.widgets.find((item) => item.id === widgetId);
+    if (!w) return;
+    const span = Math.max(1, Math.min(6, Math.round(colSpan)));
+    w.colSpan = span;
+    w.size = span >= 3 ? 'L' : span === 2 ? 'M' : 'S';
+    this.saveSettings();
+  }
+
+  public setWidgetRowSpan(widgetId: string, rowSpan: number): void {
+    const w = this.settings.widgets.find((item) => item.id === widgetId);
+    if (!w) return;
+    w.rowSpan = Math.max(1, Math.min(3, Math.round(rowSpan)));
+    this.saveSettings();
+  }
+
+  public setWidgetDensity(widgetId: string, density: GridDensity | undefined): void {
+    const w = this.settings.widgets.find((item) => item.id === widgetId);
+    if (!w) return;
+    w.density = density;
+    this.saveSettings();
+  }
+
+  public setGridDensity(density: GridDensity): void {
+    this.settings.layoutDensity = density;
     this.saveSettings();
   }
 
@@ -1269,6 +1359,351 @@ class CoveStore {
     });
     this.settings.widgets = sorted;
     this.saveSettings();
+  }
+
+  /* ==========================================================================
+   * Rooms — Named Local Workspace Contexts
+   * ======================================================================== */
+
+  private captureRoomLiveState(room: RoomConfig): void {
+    const visibility: Record<string, boolean> = {};
+    for (const widget of this.settings.widgets) {
+      visibility[widget.type] = widget.visible;
+    }
+    room.widgetVisibility = visibility;
+    room.atmosphere = {
+      preset: this.settings.preset,
+      backgroundType: this.settings.background.type,
+      sceneIndex: this.settings.background.curatedIndex,
+      gradientId: this.settings.background.gradientId,
+      solidColor: this.settings.background.solidColor
+    };
+    room.sound = {
+      soundMix: { ...this.settings.focus.soundMix },
+      neuralMode: this.settings.focus.neuralMode
+    };
+  }
+
+  private applyRoomLiveState(room: RoomConfig): void {
+    for (const widget of this.settings.widgets) {
+      const visible = room.widgetVisibility[widget.type];
+      if (typeof visible === 'boolean') widget.visible = visible;
+    }
+
+    const atmosphere = room.atmosphere;
+    this.settings.preset = atmosphere.preset;
+    this.settings.background.type = atmosphere.backgroundType;
+    this.settings.background.curatedIndex = atmosphere.sceneIndex;
+    this.settings.background.gradientId = atmosphere.gradientId;
+    this.settings.background.solidColor = atmosphere.solidColor;
+
+    this.settings.focus.soundMix = { ...room.sound.soundMix };
+    this.settings.focus.neuralMode = room.sound.neuralMode;
+    const activeTrack = Object.entries(this.settings.focus.soundMix).find(([, level]) => level > 0.02);
+    this.settings.focus.ambientSound = activeTrack ? (activeTrack[0] as SoundscapeId) : 'none';
+
+    // Keep the document preset accent in sync with the incoming Room.
+    this.applyDomTheme();
+
+    if (this.audioPlaying) {
+      if (activeTrack || this.settings.focus.neuralMode !== 'off') {
+        this.syncAudioHardware();
+      } else {
+        this.stopAllSounds();
+      }
+    }
+  }
+
+  /** Writes the live stage state back into the active Room before export or switch. */
+  public captureActiveRoomState(): void {
+    if (this.activeRoom) this.captureRoomLiveState(this.activeRoom);
+  }
+
+  public async switchRoom(roomId: string): Promise<boolean> {
+    const target = this.settings.rooms.find((room) => room.id === roomId);
+    if (!target) return false;
+    if (roomId === this.settings.activeRoomId) return true;
+
+    this.captureActiveRoomState();
+    this.settings.activeRoomId = target.id;
+    this.applyRoomLiveState(target);
+    await this.refreshWallpaperAtmosphere();
+    await this.saveSettings();
+    this.notify(`Room switched to ${target.name}.`);
+    return true;
+  }
+
+  public async createRoom(rawName: string): Promise<string | null> {
+    if (this.settings.rooms.length >= 12) {
+      this.notify('Room limit reached (12). Remove one to create another.');
+      return null;
+    }
+    const cleanName = rawName.trim().slice(0, 40);
+    if (!cleanName) return null;
+
+    this.captureActiveRoomState();
+    const source = this.activeRoom;
+    const id = `room-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const room: RoomConfig = {
+      id,
+      name: cleanName,
+      widgetVisibility: { ...source.widgetVisibility },
+      quickLinkGroupIds: this.roomQuickLinkGroups.map((group) => group.id),
+      atmosphere: {
+        preset: source.atmosphere.preset,
+        backgroundType: source.atmosphere.backgroundType,
+        sceneIndex: source.atmosphere.sceneIndex,
+        gradientId: source.atmosphere.gradientId,
+        solidColor: source.atmosphere.solidColor
+      },
+      sound: {
+        soundMix: { ...source.sound.soundMix },
+        neuralMode: source.sound.neuralMode
+      }
+    };
+    this.settings.rooms = [...this.settings.rooms, room];
+    this.settings.activeRoomId = id;
+    await this.saveSettings();
+    this.notify(`Created room "${cleanName}" from your current setup.`);
+    return id;
+  }
+
+  public async renameRoom(roomId: string, rawName: string): Promise<boolean> {
+    const room = this.settings.rooms.find((item) => item.id === roomId);
+    const cleanName = rawName.trim().slice(0, 40);
+    if (!room || !cleanName) return false;
+    room.name = cleanName;
+    await this.saveSettings();
+    this.notify(`Renamed room to ${cleanName}.`);
+    return true;
+  }
+
+  public async deleteRoom(roomId: string): Promise<boolean> {
+    if (this.settings.rooms.length <= 1) {
+      this.notify('Keep at least one room.');
+      return false;
+    }
+    const target = this.settings.rooms.find((room) => room.id === roomId);
+    if (!target) return false;
+    const remaining = this.settings.rooms.filter((room) => room.id !== roomId);
+
+    if (roomId === this.settings.activeRoomId) {
+      const next = remaining[0];
+      this.settings.rooms = remaining;
+      this.settings.activeRoomId = next.id;
+      this.applyRoomLiveState(next);
+      await this.refreshWallpaperAtmosphere();
+      await this.saveSettings();
+      this.notify(`Removed "${target.name}" · switched to ${next.name}.`);
+    } else {
+      this.settings.rooms = remaining;
+      await this.saveSettings();
+      this.notify(`Removed "${target.name}".`);
+    }
+    return true;
+  }
+
+  public setRoomQuickLinkGroups(roomId: string, groupIds: string[]): void {
+    const room = this.settings.rooms.find((item) => item.id === roomId);
+    if (!room) return;
+    const valid = new Set(this.quickLinkGroups.map((group) => group.id));
+    const seen = new Set<string>();
+    room.quickLinkGroupIds = groupIds.filter((groupId) => {
+      if (!valid.has(groupId) || seen.has(groupId)) return false;
+      seen.add(groupId);
+      return true;
+    });
+    this.saveSettings();
+  }
+
+  public toggleRoomQuickLinkGroup(roomId: string, groupId: string): void {
+    const room = this.settings.rooms.find((item) => item.id === roomId);
+    if (!room) return;
+    const present = room.quickLinkGroupIds.includes(groupId);
+    const next = present
+      ? room.quickLinkGroupIds.filter((id) => id !== groupId)
+      : [...room.quickLinkGroupIds, groupId];
+    this.setRoomQuickLinkGroups(roomId, next);
+  }
+
+  public async cycleRoom(step: 1 | -1 = 1): Promise<void> {
+    const rooms = this.settings.rooms;
+    if (rooms.length < 2) {
+      this.notify('Only one Room yet — add another in Settings → Rooms.');
+      return;
+    }
+    const idx = rooms.findIndex((room) => room.id === this.settings.activeRoomId);
+    const next = rooms[(idx + step + rooms.length) % rooms.length];
+    await this.switchRoom(next.id);
+  }
+
+  /** Stores the live stage look & sound into the active Room right now. */
+  public saveCurrentStateToActiveRoom(): void {
+    if (!this.activeRoom) return;
+    this.captureActiveRoomState();
+    void this.saveSettings();
+    this.notify(`Saved current cards, look & sound to ${this.activeRoom.name}.`);
+  }
+
+  public isRoomWidgetVisible(roomId: string, type: WidgetType): boolean {
+    if (roomId === this.settings.activeRoomId) {
+      return this.settings.widgets.find((widget) => widget.type === type)?.visible ?? false;
+    }
+    return this.settings.rooms.find((room) => room.id === roomId)?.widgetVisibility[type] ?? false;
+  }
+
+  public setRoomWidgetVisible(roomId: string, type: WidgetType, visible: boolean): void {
+    const room = this.settings.rooms.find((item) => item.id === roomId);
+    if (!room) return;
+    room.widgetVisibility = { ...room.widgetVisibility, [type]: visible };
+    if (roomId === this.settings.activeRoomId) {
+      const widget = this.settings.widgets.find((item) => item.type === type);
+      if (widget) widget.visible = visible;
+    }
+    void this.saveSettings();
+  }
+
+  public toggleRoomWidgetVisible(roomId: string, type: WidgetType): void {
+    this.setRoomWidgetVisible(roomId, type, !this.isRoomWidgetVisible(roomId, type));
+  }
+
+  /* ==========================================================================
+   * Worlds — Named Local Scene + Optics Presets
+   * ======================================================================== */
+
+  private findWorld(worldId: string): WorldConfig | undefined {
+    return this.settings.worlds.find((world) => world.id === worldId);
+  }
+
+  private applyWorldToLive(world: WorldConfig): void {
+    const bg = world.background;
+    this.settings.preset = world.preset;
+    this.settings.background.type = bg.type;
+    this.settings.background.solidColor = bg.solidColor;
+    this.settings.background.gradientId = bg.gradientId;
+    this.settings.background.curatedIndex = bg.curatedIndex;
+    this.settings.background.fit = bg.fit;
+    this.settings.background.dim = bg.dim;
+    this.settings.background.blur = bg.blur;
+    this.settings.background.brightness = bg.brightness;
+    this.settings.background.contrast = bg.contrast;
+    this.settings.background.vignette = bg.vignette;
+    this.settings.background.autoBrightness = bg.autoBrightness;
+    this.settings.background.chameleonAccent = bg.chameleonAccent;
+  }
+
+  /** Applies a World's local scene, accent preset and optics to the active Room. */
+  public async applyWorld(worldId: string): Promise<boolean> {
+    const world = this.findWorld(worldId);
+    if (!world) return false;
+    this.applyWorldToLive(world);
+    this.applyDomTheme();
+    if (this.activeRoom) this.captureRoomLiveState(this.activeRoom);
+    await this.refreshWallpaperAtmosphere();
+    this.recordSignal({
+      type: 'scene',
+      curatedIndex: world.background.curatedIndex,
+      sceneName: world.name
+    });
+    await this.saveSettings();
+    this.notify(`World applied: ${world.name} · ${worldSceneLabel(world)}`);
+    return true;
+  }
+
+  /** Saves the current bundled scene + optics as a named custom World. */
+  public async saveCurrentAsWorld(rawName: string): Promise<string | null> {
+    if (countCustomWorlds(this.settings.worlds) >= MAX_CUSTOM_WORLDS) {
+      this.notify(`World limit reached (${MAX_CUSTOM_WORLDS} custom). Remove one to save another.`);
+      return null;
+    }
+    const name = normalizeWorldName(rawName);
+    if (!name) return null;
+    if (hasWorldNameConflict(this.settings.worlds, name)) {
+      this.notify(`A World named "${name}" already exists.`);
+      return null;
+    }
+    const background = worldBackgroundFromLive(this.settings.background);
+    if (!background) {
+      this.notify(
+        'Worlds store bundled scenes & optics. Choose Cloud Sky, 4K Scene, Gradient or Solid to capture.'
+      );
+      return null;
+    }
+    const id = `world-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const world: WorldConfig = {
+      id,
+      name,
+      subtitle: `Captured locally · ${worldSceneLabel({
+        id,
+        name,
+        subtitle: '',
+        builtIn: false,
+        preset: this.settings.preset,
+        background
+      })}`,
+      builtIn: false,
+      preset: this.settings.preset,
+      background
+    };
+    this.settings.worlds = [...this.settings.worlds, world];
+    await this.saveSettings();
+    this.notify(`Saved World "${name}" with current scene & optics.`);
+    return id;
+  }
+
+  /** Re-captures a custom World from the current live scene + optics. */
+  public async recaptureCustomWorld(worldId: string): Promise<boolean> {
+    const world = this.findWorld(worldId);
+    if (!world) return false;
+    if (world.builtIn) {
+      this.notify('Starter Worlds are read-only. Save a new custom World to capture your look.');
+      return false;
+    }
+    const background = worldBackgroundFromLive(this.settings.background);
+    if (!background) {
+      this.notify(
+        'Worlds store bundled scenes & optics. Choose Cloud Sky, 4K Scene, Gradient or Solid to capture.'
+      );
+      return false;
+    }
+    world.preset = this.settings.preset;
+    world.background = background;
+    world.subtitle = `Recaptured locally · ${worldSceneLabel(world)}`;
+    await this.saveSettings();
+    this.notify(`Updated World "${world.name}" from the live look.`);
+    return true;
+  }
+
+  public async renameWorld(worldId: string, rawName: string): Promise<boolean> {
+    const world = this.findWorld(worldId);
+    if (!world) return false;
+    if (world.builtIn) {
+      this.notify('Starter Worlds are read-only. Save a custom World to rename it.');
+      return false;
+    }
+    const name = normalizeWorldName(rawName);
+    if (!name) return false;
+    if (hasWorldNameConflict(this.settings.worlds, name, world.id)) {
+      this.notify(`A World named "${name}" already exists.`);
+      return false;
+    }
+    world.name = name;
+    await this.saveSettings();
+    this.notify(`Renamed World to ${name}.`);
+    return true;
+  }
+
+  public async deleteWorld(worldId: string): Promise<boolean> {
+    const world = this.findWorld(worldId);
+    if (!world) return false;
+    if (world.builtIn) {
+      this.notify('Starter Worlds stay available. Custom Worlds can be removed.');
+      return false;
+    }
+    this.settings.worlds = this.settings.worlds.filter((item) => item.id !== worldId);
+    await this.saveSettings();
+    this.notify(`Removed World "${world.name}".`);
+    return true;
   }
 
   /* ==========================================================================
@@ -1435,26 +1870,24 @@ class CoveStore {
     this.notify(msg);
   }
 
-  public async saveCurrentSession(name?: string): Promise<void> {
-    if (this.openTabs.length === 0) {
-      this.notify('Open or add URLs to your workspace first before saving a session.');
-      return;
+  public async saveCurrentSession(
+    name?: string,
+    scope: SessionScope = 'current'
+  ): Promise<boolean> {
+    const items = snapshotTabsForSession(this.openTabs, scope);
+    if (items.length === 0) {
+      this.notify('Open or add http(s) tabs to your workspace first before saving a session.');
+      return false;
     }
-    const cleanName =
-      name?.trim() ||
-      `${this.activeContext === 'work' ? 'Work' : 'Personal'} · ${new Date().toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit'
-      })}`;
-    const items = this.openTabs.map((t) => ({
-      url: t.url,
-      title: t.title,
-      domain: t.domain,
-      groupName: t.groupTitle,
-      pinned: t.pinned
-    }));
+    if (this.sessions.length >= SESSION_LIST_LIMIT) {
+      this.notify(
+        `Session limit reached (${SESSION_LIST_LIMIT}). Remove an old session before saving another.`
+      );
+      return false;
+    }
+    const cleanName = normalizeSessionName(name ?? '') || sessionDefaultName(this.activeContext);
     const sess: TabSession = {
-      id: `sess-${Date.now()}`,
+      id: `sess-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       name: cleanName,
       createdAt: Date.now(),
       context: this.activeContext,
@@ -1463,29 +1896,71 @@ class CoveStore {
     this.sessions = [sess, ...this.sessions];
     await storageSet('sessions', this.sessions);
     this.notify(`Saved "${cleanName}" (${items.length} tabs).`);
+    return true;
   }
 
-  public async createSessionFromUrls(name: string, rawLines: string): Promise<void> {
-    const urls = rawLines
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
-    if (!urls.length) return;
-    const items = urls.map((u) => {
-      const full = /^https?:\/\//i.test(u) ? u : `https://${u}`;
-      const dom = extractDomain(full);
-      return { url: full, title: dom, domain: dom };
-    });
+  public async createSessionFromUrls(name: string, rawLines: string): Promise<boolean> {
+    const items = parseSessionUrls(rawLines);
+    if (items.length === 0) {
+      this.notify('No valid http(s) links found — paste one URL per line.');
+      return false;
+    }
+    if (this.sessions.length >= SESSION_LIST_LIMIT) {
+      this.notify(
+        `Session limit reached (${SESSION_LIST_LIMIT}). Remove an old session before saving another.`
+      );
+      return false;
+    }
+    const cleanName = normalizeSessionName(name) || `Session (${items.length})`;
     const sess: TabSession = {
-      id: `sess-${Date.now()}`,
-      name: name.trim() || `Session (${items.length})`,
+      id: `sess-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      name: cleanName,
       createdAt: Date.now(),
       context: this.activeContext,
       tabs: items
     };
     this.sessions = [sess, ...this.sessions];
     await storageSet('sessions', this.sessions);
-    this.notify(`Created session "${sess.name}" (${items.length} links).`);
+    this.notify(`Created session "${cleanName}" (${items.length} links).`);
+    return true;
+  }
+
+  public async renameSession(sessionId: string, rawName: string): Promise<boolean> {
+    const target = this.sessions.find((session) => session.id === sessionId);
+    if (!target) return false;
+    const cleanName = normalizeSessionName(rawName);
+    if (!cleanName) {
+      this.notify('Session name cannot be empty.');
+      return false;
+    }
+    if (target.name === cleanName) return true;
+    this.sessions = renameSessionInList(this.sessions, sessionId, cleanName);
+    await storageSet('sessions', this.sessions);
+    this.notify(`Renamed session to "${cleanName}".`);
+    return true;
+  }
+
+  public async recaptureSession(sessionId: string): Promise<boolean> {
+    const result = recaptureSessionInList(
+      this.sessions,
+      sessionId,
+      this.openTabs,
+      'current',
+      Date.now()
+    );
+    if (!result.updated) {
+      this.notify(
+        result.count === 0
+          ? 'No http(s) tabs in this window to recapture from.'
+          : 'That saved session no longer exists.'
+      );
+      return false;
+    }
+    this.sessions = result.sessions;
+    await storageSet('sessions', this.sessions);
+    const target = this.sessions.find((session) => session.id === sessionId);
+    this.notify(`Updated "${target?.name ?? 'session'}" (${result.count} tabs).`);
+    return true;
   }
 
   public async restoreSession(sessionId: string): Promise<void> {
@@ -1496,9 +1971,13 @@ class CoveStore {
     this.notify(msg);
   }
 
-  public async deleteSession(sessionId: string): Promise<void> {
-    this.sessions = this.sessions.filter((s) => s.id !== sessionId);
+  public async deleteSession(sessionId: string): Promise<boolean> {
+    const target = this.sessions.find((session) => session.id === sessionId);
+    if (!target) return false;
+    this.sessions = deleteSessionFromList(this.sessions, sessionId);
     await storageSet('sessions', this.sessions);
+    this.notify(`Removed session "${target.name}".`);
+    return true;
   }
 
   /* ==========================================================================
@@ -1583,7 +2062,12 @@ class CoveStore {
   public async addQuickLinkGroup(name: string, context: QuickLinkGroup['context']): Promise<string> {
     const id = `grp-${Date.now()}`;
     this.quickLinkGroups = [...this.quickLinkGroups, { id, name, context }];
+    const room = this.activeRoom;
+    if (room && !room.quickLinkGroupIds.includes(id)) {
+      room.quickLinkGroupIds = [...room.quickLinkGroupIds, id];
+    }
     await storageSet('quickLinkGroups', this.quickLinkGroups);
+    await this.saveSettings();
     return id;
   }
 
@@ -1638,7 +2122,7 @@ class CoveStore {
     this.focusRunning = true;
     const f = this.settings.focus;
 
-    // Auto-couple Brain.fm-style Neural Soundscape when starting Focus if enabled
+    // Auto-couple the focus soundscape when starting a focus session if enabled
     if (f.coupleSoundWithFocus && !this.audioPlaying) {
       const rec = this.settings.smartEngine.adaptiveSoundIntelligence
         ? this.recommendedNeural
@@ -1682,8 +2166,8 @@ class CoveStore {
     syncFocusBlocker(this.settings.focus.blockedDomains, this.isBlockerCurrentlyEnforced);
   }
 
-  public resetFocus(): void {
-    if (this.focusPhase === 'work') {
+  public resetFocus(recordAbort = true): void {
+    if (recordAbort && this.focusPhase === 'work') {
       const elapsedMin = Math.floor(
         (this.settings.focus.workMinutes * 60 - this.focusRemainingSec) / 60
       );
@@ -1768,6 +2252,47 @@ class CoveStore {
       this.selectFocusPhase('work');
       this.notify('Break finished. Ready when you are.');
     }
+  }
+
+  /** Saves a private reflection or edits the intention on a completed session. */
+  public updateFocusSession(
+    id: string,
+    patch: { intention?: string; note?: string }
+  ): void {
+    this.settings.focus.history = (this.settings.focus.history || []).map((session) => {
+      if (session.id !== id) return session;
+      return {
+        ...session,
+        intention:
+          patch.intention !== undefined
+            ? patch.intention.trim().slice(0, 200) || 'Deep Work'
+            : session.intention,
+        note:
+          patch.note !== undefined ? patch.note.trim().slice(0, 1000) || undefined : session.note
+      };
+    });
+    void this.saveSettings();
+  }
+
+  public deleteFocusSession(id: string): void {
+    const before = this.settings.focus.history || [];
+    const target = before.find((session) => session.id === id);
+    const next = before.filter((session) => session.id !== id);
+    if (next.length === before.length) return;
+    this.settings.focus.history = next;
+    if (target) {
+      this.settings.focus.totalFocusMinutes = Math.max(
+        0,
+        (this.settings.focus.totalFocusMinutes || 0) - Math.max(0, target.minutes)
+      );
+    }
+    void this.saveSettings();
+    this.notify('Removed focus session from local history.');
+  }
+
+  public dismissSoundSuggestion(key: string): void {
+    this.settings.focus.dismissedSoundKey = key;
+    void this.saveSettings();
   }
 
   private syncAudioHardware(): void {
@@ -1882,7 +2407,7 @@ class CoveStore {
         if (this.fadeTimer) window.clearInterval(this.fadeTimer);
         this.fadeTimer = null;
         this.stopAllSounds();
-        this.notify('Neural soundscape faded out.');
+        this.notify('Focus soundscape faded out.');
       } else {
         this.soundFadeRemainingMin -= 1;
       }
@@ -1912,7 +2437,8 @@ class CoveStore {
       rain: id === 'rain' ? 0.72 : 0,
       cafe: id === 'cafe' ? 0.72 : 0,
       whitenoise: id === 'whitenoise' ? 0.72 : 0,
-      wind: id === 'wind' ? 0.72 : 0
+      wind: id === 'wind' ? 0.72 : 0,
+      brown: id === 'brown' ? 0.72 : 0
     };
     if (id === 'none' && this.settings.focus.neuralMode === 'off') {
       this.audioPlaying = false;
@@ -2038,6 +2564,22 @@ class CoveStore {
     await idbSaveAllReadLater(this.readLater);
   }
 
+  /** Persists local collection tags on a saved Read Later item. */
+  public async updateReadLaterTags(id: string, tags: string[]): Promise<void> {
+    const { sanitizeLibraryTags } = await import('./library');
+    const clean = sanitizeLibraryTags(tags);
+    this.readLater = this.readLater.map((item) =>
+      item.id === id ? { ...item, tags: clean.length ? clean : undefined } : item
+    );
+    await idbSaveAllReadLater(this.readLater);
+  }
+
+  /** Persists reader typography choices across sessions and backups. */
+  public updateReaderSettings(patch: Partial<ReaderSettings>): void {
+    this.settings.reader = { ...this.settings.reader, ...patch };
+    void this.saveSettings();
+  }
+
   public surpriseMeReadLater(): ReadLaterItem | null {
     if (!this.readLater.length) {
       this.notify('Save an article URL first to use Surprise Me.');
@@ -2135,6 +2677,122 @@ class CoveStore {
   public deleteNote(id: string): void {
     this.notes = this.notes.filter((n) => n.id !== id);
     storageSet('notes', this.notes);
+  }
+
+  /** Appends text to an existing local note; used after explicit confirmation. */
+  public appendToNote(id: string, appended: string): boolean {
+    const clean = appended.trim();
+    const existing = this.notes.find((n) => n.id === id);
+    if (!clean || !existing) return false;
+    this.notes = this.notes.map((n) =>
+      n.id === id
+        ? { ...n, content: `${n.content.trim()}\n\n${clean}`.trim(), updatedAt: Date.now() }
+        : n
+    );
+    storageSet('notes', this.notes);
+    return true;
+  }
+
+  /* ==========================================================================
+   * Quick Capture Inbox (local-first, no network on capture)
+   * ======================================================================== */
+
+  public openQuickCapture(): void {
+    this.captureModalOpen = true;
+  }
+
+  public async addCapture(raw: string, forcedKind?: CaptureKind): Promise<CaptureItem | null> {
+    const parsed = parseCaptureInput(raw, forcedKind);
+    if (!parsed) {
+      this.notify(
+        forcedKind === 'link' ? 'Enter a valid http(s) link to capture.' : 'Write something to capture first.'
+      );
+      return null;
+    }
+    const item: CaptureItem = {
+      id: `cap-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      kind: parsed.kind,
+      text: parsed.text,
+      url: parsed.url,
+      createdAt: Date.now()
+    };
+    this.captures = [item, ...this.captures].slice(0, MAX_CAPTURES);
+    await storageSet('captures', this.captures);
+    this.notify(
+      parsed.kind === 'link' ? 'Link captured for later.' : parsed.kind === 'task' ? 'Task captured.' : 'Note captured.'
+    );
+    return item;
+  }
+
+  public async toggleCaptureDone(id: string): Promise<void> {
+    this.captures = this.captures.map((c) => (c.id === id ? { ...c, done: !c.done } : c));
+    await storageSet('captures', this.captures);
+  }
+
+  public async removeCapture(id: string): Promise<void> {
+    this.captures = this.captures.filter((c) => c.id !== id);
+    await storageSet('captures', this.captures);
+  }
+
+  public async clearDoneCaptures(): Promise<void> {
+    this.captures = this.captures.filter((c) => !c.done);
+    await storageSet('captures', this.captures);
+  }
+
+  /** Moves a captured task or note out of the inbox and into local Notes. */
+  public async convertCaptureToNote(id: string): Promise<boolean> {
+    const item = this.captures.find((c) => c.id === id);
+    if (!item || item.kind === 'link') return false;
+    const now = Date.now();
+    if (item.kind === 'task') {
+      const target = this.notes.find((n) => n.pinned) || this.notes[0];
+      if (target) {
+        this.notes = this.notes.map((n) =>
+          n.id === target.id
+            ? { ...n, content: appendChecklistToNote(n.content, item.text), updatedAt: now }
+            : n
+        );
+      } else {
+        this.notes = [
+          {
+            id: `note-${now}`,
+            title: 'Today',
+            content: captureChecklistLine(item.text),
+            pinned: true,
+            updatedAt: now
+          },
+          ...this.notes
+        ];
+      }
+    } else {
+      this.notes = [
+        {
+          id: `note-${now}`,
+          title: captureNoteTitle(item.text),
+          content: item.text,
+          pinned: false,
+          updatedAt: now
+        },
+        ...this.notes
+      ];
+    }
+    this.captures = this.captures.filter((c) => c.id !== id);
+    await Promise.all([storageSet('notes', this.notes), storageSet('captures', this.captures)]);
+    this.notify(
+      item.kind === 'task' ? 'Task added to your pinned note.' : 'Capture saved as a local note.'
+    );
+    return true;
+  }
+
+  /** Sends a captured link to the local Read Later queue. */
+  public async sendCaptureToReadLater(id: string): Promise<boolean> {
+    const item = this.captures.find((c) => c.id === id);
+    if (!item || item.kind !== 'link' || !item.url) return false;
+    const title = item.text && item.text !== item.url ? item.text : undefined;
+    this.captures = this.captures.filter((c) => c.id !== id);
+    await storageSet('captures', this.captures);
+    await this.addReadLater(item.url, title, captureLinkNote(item));
+    return true;
   }
 
   /* ==========================================================================
@@ -2364,6 +3022,123 @@ class CoveStore {
   }
 
   /* ==========================================================================
+   * Optional Cove Mind bridge (off by default, explicit user trigger only)
+   * ======================================================================== */
+
+  public async updateMindSettings(patch: Partial<CoveMindSettings>): Promise<void> {
+    this.settings.mind = { ...this.settings.mind, ...patch };
+    await this.saveSettings();
+  }
+
+  /** Keeps the provider key in memory + sessionStorage only (never backups). */
+  public setMindApiKey(key: string): void {
+    this.mindApiKey = key.trim().slice(0, 400);
+    try {
+      if (this.mindApiKey) window.sessionStorage.setItem('cove:mind-key', this.mindApiKey);
+      else window.sessionStorage.removeItem('cove:mind-key');
+    } catch {
+      // sessionStorage may be unavailable; memory-only still works.
+    }
+  }
+
+  /**
+   * Sends exactly one user-triggered request to the user's chosen endpoint.
+   * Source text is wrapped as untrusted data by buildCoveMindRequest.
+   */
+  public async runCoveMind(
+    taskId: CoveMindTaskId,
+    source: { title: string; url?: string; text: string }
+  ): Promise<
+    | { ok: true; text: string; endpoint: string; truncated: boolean }
+    | { ok: false; error: string; endpoint: string }
+  > {
+    const config = this.settings.mind;
+    if (!config.enabled) {
+      return {
+        ok: false,
+        error: 'Cove Mind is off. Enable it in Settings → Cove Mind first.',
+        endpoint: ''
+      };
+    }
+    const { buildCoveMindRequest, limitMindSource, parseCoveMindResponse } = await import(
+      './mind'
+    );
+    const request = buildCoveMindRequest({
+      endpoint: config.endpoint,
+      model: config.model,
+      apiKey: this.mindApiKey,
+      task: taskId,
+      source
+    });
+    if (!request) {
+      return {
+        ok: false,
+        error: 'Add a valid HTTPS endpoint (or localhost HTTP) and model in Settings → Cove Mind.',
+        endpoint: ''
+      };
+    }
+    const limited = limitMindSource(source.text);
+    if (!limited.text) {
+      return { ok: false, error: 'Add or select some text first.', endpoint: request.url };
+    }
+    this.networkLedger.mind += 1;
+    try {
+      const response = await fetch(request.url, {
+        method: 'POST',
+        headers: request.headers,
+        body: JSON.stringify(request.body),
+        signal: AbortSignal.timeout(60_000)
+      });
+      const raw = await response.text();
+      let payload: unknown = null;
+      try {
+        payload = JSON.parse(raw);
+      } catch {
+        payload = null;
+      }
+      const parsed = payload !== null ? parseCoveMindResponse(payload) : null;
+      if (!response.ok) {
+        const detail = parsed && !parsed.ok ? parsed.error : '';
+        return {
+          ok: false,
+          error: detail || `Provider returned HTTP ${response.status}.`,
+          endpoint: request.url
+        };
+      }
+      if (!parsed) {
+        return { ok: false, error: 'Provider returned a non-JSON response.', endpoint: request.url };
+      }
+      if (!parsed.ok) return { ...parsed, endpoint: request.url };
+      return { ok: true, text: parsed.text, endpoint: request.url, truncated: limited.truncated };
+    } catch (error) {
+      const timedOut = error instanceof Error && error.name === 'TimeoutError';
+      return {
+        ok: false,
+        error: timedOut
+          ? 'The provider took too long to answer.'
+          : 'Could not reach the provider. Check the endpoint or your connection.',
+        endpoint: request.url
+      };
+    }
+  }
+
+  /* ==========================================================================
+   * First-run onboarding
+   * ======================================================================== */
+
+  public async dismissOnboarding(): Promise<void> {
+    this.settings.onboardingDismissed = true;
+    this.onboardingOpen = false;
+    await Promise.all([storageSet('onboardingDismissed', true), this.saveSettings()]);
+  }
+
+  public async reopenOnboarding(): Promise<void> {
+    this.settings.onboardingDismissed = false;
+    this.onboardingOpen = true;
+    await this.saveSettings();
+  }
+
+  /* ==========================================================================
    * Countdowns & Data Backup
    * ======================================================================== */
 
@@ -2381,15 +3156,17 @@ class CoveStore {
   }
 
   public exportAllDataJson(): void {
+    this.captureActiveRoomState();
     const payload: CoveFullExport = {
       exportedAt: new Date().toISOString(),
       app: 'Cove',
-      version: 6,
+      version: BACKUP_SCHEMA_VERSION,
       settings: JSON.parse(JSON.stringify(this.settings)),
       smartMemory: JSON.parse(JSON.stringify(this.smartMemory)),
       quickLinkGroups: JSON.parse(JSON.stringify(this.quickLinkGroups)),
       quickLinks: JSON.parse(JSON.stringify(this.quickLinks)),
       notes: JSON.parse(JSON.stringify(this.notes)),
+      captures: JSON.parse(JSON.stringify(this.captures)),
       sessions: JSON.parse(JSON.stringify(this.sessions)),
       readLater: JSON.parse(JSON.stringify(this.readLater)),
       rssFeeds: JSON.parse(JSON.stringify(this.rssFeeds)),
@@ -2417,8 +3194,15 @@ class CoveStore {
         return false;
       }
       const base = createDefaultSettings();
-      this.settings = sanitizeImportedSettings(parsed.settings, base);
-      if (parsed.smartMemory) this.smartMemory = upgradeSmartMemory(parsed.smartMemory);
+      // Run backups through the same schema migration ladder as local storage.
+      this.settings = migrateStoredSettings(parsed.settings).settings;
+      if (this.settings.rooms.length === 0) this.settings = base;
+      this.onboardingOpen = false;
+      this.focusReviewOpen = false;
+      this.libraryOpen = false;
+      this.mindModalOpen = false;
+      this.setMindApiKey('');
+      if (parsed.smartMemory) this.smartMemory = migrateSmartMemory(parsed.smartMemory).memory;
       if (Array.isArray(parsed.quickLinkGroups)) {
         this.quickLinkGroups = sanitizeQuickLinkGroups(parsed.quickLinkGroups);
       }
@@ -2426,6 +3210,7 @@ class CoveStore {
         this.quickLinks = sanitizeQuickLinks(parsed.quickLinks);
       }
       if (Array.isArray(parsed.notes)) this.notes = sanitizeNotes(parsed.notes);
+      this.captures = sanitizeCaptures(parsed.captures);
       if (Array.isArray(parsed.sessions)) this.sessions = sanitizeSessions(parsed.sessions);
       if (Array.isArray(parsed.readLater)) this.readLater = sanitizeReadLater(parsed.readLater);
       if (Array.isArray(parsed.rssFeeds)) this.rssFeeds = sanitizeRssFeeds(parsed.rssFeeds);
@@ -2439,6 +3224,7 @@ class CoveStore {
         storageSet('quickLinkGroups', this.quickLinkGroups),
         storageSet('quickLinks', this.quickLinks),
         storageSet('notes', this.notes),
+        storageSet('captures', this.captures),
         storageSet('sessions', this.sessions),
         storageSet('rssFeeds', this.rssFeeds),
         storageSet('countdowns', this.countdowns),
@@ -2752,6 +3538,14 @@ class CoveStore {
     this.quickLinkGroups = structuredClone(DEFAULT_QUICKLINK_GROUPS);
     this.quickLinks = structuredClone(DEFAULT_QUICKLINKS);
     this.notes = structuredClone(DEFAULT_NOTES);
+    this.captures = [];
+    this.captureModalOpen = false;
+    this.sidekickOpen = false;
+    this.focusReviewOpen = false;
+    this.libraryOpen = false;
+    this.mindModalOpen = false;
+    this.onboardingOpen = true;
+    this.setMindApiKey('');
     this.sessions = structuredClone(DEFAULT_SESSIONS);
     this.readLater = structuredClone(DEFAULT_READ_LATER);
     this.rssFeeds = structuredClone(DEFAULT_RSS_FEEDS);
