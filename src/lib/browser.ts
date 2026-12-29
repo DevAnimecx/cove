@@ -1,5 +1,12 @@
 import { extractDomain, estimateTabRamMb, parseTabUnreadCount } from '../background/triage-core';
 import { isExtensionContext, storageGet, storageSet } from './storage';
+import {
+  buildSessionRestorePlan,
+  matchRestoredTabIds,
+  normalizeTabGroupColor,
+  planDomainGroups,
+  tabGroupColorFor
+} from './workspace';
 import type { BrowserTabItem, TabSession } from './types';
 
 /**
@@ -137,6 +144,7 @@ export async function recordLaunchedWorkspaceUrl(rawUrl: string, customTitle?: s
     lastAccessed: Date.now(),
     estimatedRamMb: estimateTabRamMb(domain, false, false, id),
     unreadCount: parseTabUnreadCount(title, domain),
+    inCurrentWindow: true,
     source: 'launched'
   };
 
@@ -160,12 +168,46 @@ export async function updateLaunchedTabTitle(id: number, realTitle: string): Pro
   notifyWorkspacePeersUpdated();
 }
 
+interface BrowserGroupInfo {
+  id: number;
+  title: string;
+  color: string;
+}
+
+async function readBrowserTabGroups(): Promise<BrowserGroupInfo[]> {
+  if (!chrome?.tabGroups?.query) return [];
+  try {
+    const groups = await chrome.tabGroups.query({});
+    return groups.map((group) => ({
+      id: group.id,
+      title: group.title || '',
+      color: group.color || 'grey'
+    }));
+  } catch {
+    return [];
+  }
+}
+
+async function readCurrentWindowId(): Promise<number | undefined> {
+  if (!chrome?.windows?.getCurrent) return undefined;
+  try {
+    const win = await chrome.windows.getCurrent();
+    return typeof win.id === 'number' ? win.id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function queryBrowserTabs(): Promise<BrowserTabItem[]> {
   if (isExtensionContext() && chrome?.tabs?.query) {
-    const [rawTabs, activeMap] = await Promise.all([
+    const [rawTabs, activeMap, rawGroups, currentWindowId] = await Promise.all([
       chrome.tabs.query({}),
-      storageGet<Record<string, number>>('tab_last_active', {})
+      storageGet<Record<string, number>>('tab_last_active', {}),
+      readBrowserTabGroups(),
+      readCurrentWindowId()
     ]);
+    const groupById = new Map<number, BrowserGroupInfo>();
+    for (const group of rawGroups) groupById.set(group.id, group);
     const now = Date.now();
     return rawTabs
       .filter((t) => t.id !== undefined && !t.url?.startsWith('chrome-extension://'))
@@ -181,6 +223,9 @@ export async function queryBrowserTabs(): Promise<BrowserTabItem[]> {
         const muted = Boolean(t.mutedInfo?.muted);
         const discarded = Boolean(t.discarded);
         const title = t.title || domain;
+        const groupId =
+          typeof t.groupId === 'number' && t.groupId >= 0 ? t.groupId : undefined;
+        const group = groupId !== undefined ? groupById.get(groupId) : undefined;
         return {
           id,
           windowId: t.windowId,
@@ -196,7 +241,11 @@ export async function queryBrowserTabs(): Promise<BrowserTabItem[]> {
           lastAccessed,
           estimatedRamMb: estimateTabRamMb(domain, audible, discarded, id),
           unreadCount: parseTabUnreadCount(title, domain),
-          source: 'extension'
+          groupId,
+          groupTitle: group?.title.trim() || undefined,
+          groupColor: group ? normalizeTabGroupColor(group.color) : undefined,
+          inCurrentWindow: currentWindowId === undefined ? true : t.windowId === currentWindowId,
+          source: 'extension' as const
         };
       });
   }
@@ -217,6 +266,7 @@ export async function queryBrowserTabs(): Promise<BrowserTabItem[]> {
     lastAccessed: p.lastSeen,
     estimatedRamMb: p.ramMb,
     unreadCount: 0,
+    inCurrentWindow: true,
     source: 'live-tab'
   }));
 
@@ -302,82 +352,134 @@ export async function setBrowserTabsMuted(tabIds: number[], muted: boolean): Pro
 }
 
 export async function groupTabsByDomain(): Promise<number> {
-  const tabs = await queryBrowserTabs();
-  const domainMap = new Map<string, BrowserTabItem[]>();
-  for (const tab of tabs) {
-    if (tab.pinned || tab.domain === 'newtab' || tab.domain === 'local') continue;
-    const list = domainMap.get(tab.domain) || [];
-    list.push(tab);
-    domainMap.set(tab.domain, list);
-  }
-
-  let groupCount = 0;
   if (isExtensionContext() && chrome?.tabs?.group) {
-    for (const [domain, list] of domainMap.entries()) {
-      if (list.length < 2) continue;
+    const plans = planDomainGroups(await queryBrowserTabs());
+    let groupCount = 0;
+    for (const plan of plans) {
       try {
-        const groupId = await chrome.tabs.group({ tabIds: list.map((t) => t.id) });
-        if (chrome.tabGroups?.update) {
-          await chrome.tabGroups.update(groupId, { title: domain.split('.')[0], color: 'cyan' });
+        const options: chrome.tabs.GroupOptions = { tabIds: plan.tabIds };
+        options.createProperties = { windowId: plan.windowId };
+        const groupId = await chrome.tabs.group(options);
+        try {
+          await chrome.tabGroups?.update?.(groupId, { title: plan.title, color: plan.color });
+        } catch {
+          // The group exists; a title/color update is best-effort.
         }
-        groupCount++;
+        groupCount += 1;
       } catch {
-        // Ignore cross-window grouping error
+        // Ignore a window that closed or refused grouping.
       }
     }
     return groupCount;
   }
 
   const saved = await storageGet<BrowserTabItem[]>(WORKSPACE_TABS_KEY, []);
-  const updated = saved.map((t) => {
-    const list = domainMap.get(t.domain);
-    if (list && list.length >= 2) {
-      return { ...t, groupTitle: t.domain.split('.')[0] };
-    }
-    return t;
-  });
-  for (const list of domainMap.values()) {
-    if (list.length >= 2) groupCount++;
+  const plans = planDomainGroups(saved);
+  if (!plans.length) return 0;
+
+  const planByTabId = new Map<number, { title: string; color: string }>();
+  for (const plan of plans) {
+    for (const id of plan.tabIds) planByTabId.set(id, { title: plan.title, color: plan.color });
   }
+  const updated = saved.map((tab) => {
+    const plan = planByTabId.get(tab.id);
+    return plan ? { ...tab, groupTitle: plan.title, groupColor: plan.color } : tab;
+  });
   await storageSet(WORKSPACE_TABS_KEY, updated);
   notifyWorkspacePeersUpdated();
-  return groupCount;
+  return plans.length;
 }
 
 export async function restoreTabSessionInBrowser(session: TabSession): Promise<string> {
-  if (!session.tabs.length) return 'Session has no tabs.';
+  const plan = buildSessionRestorePlan(session);
+  if (!plan.urls.length) return 'Session has no valid http(s) tabs.';
+
   if (isExtensionContext() && chrome?.windows?.create) {
-    const urls = session.tabs.map((t) => t.url);
-    await chrome.windows.create({ url: urls, focused: true });
-    return `Restored "${session.name}" (${urls.length} tabs) in a new window.`;
+    const created = await chrome.windows.create({ url: plan.urls, focused: true });
+    const tabIds = matchRestoredTabIds(plan.urls, created?.tabs || []);
+    if (chrome.tabs?.update) {
+      for (const index of plan.pinnedIndices) {
+        const tabId = tabIds[index];
+        if (typeof tabId !== 'number') continue;
+        try {
+          await chrome.tabs.update(tabId, { pinned: true });
+        } catch {
+          // Pinning is best-effort; the tab still restored.
+        }
+      }
+    }
+    let restoredGroups = 0;
+    if (chrome.tabs?.group) {
+      for (const group of plan.groups) {
+        const groupTabIds = group.indices
+          .map((index) => tabIds[index])
+          .filter((id): id is number => typeof id === 'number');
+        if (!groupTabIds.length) continue;
+        try {
+          const options: chrome.tabs.GroupOptions = { tabIds: groupTabIds };
+          if (typeof created?.id === 'number') {
+            options.createProperties = { windowId: created.id };
+          }
+          const groupId = await chrome.tabs.group(options);
+          try {
+            await chrome.tabGroups?.update?.(groupId, { title: group.title, color: group.color });
+          } catch {
+            // The group exists; a title/color update is best-effort.
+          }
+          restoredGroups += 1;
+        } catch {
+          // Grouping is best-effort; tabs stay open.
+        }
+      }
+    }
+    const groupNote =
+      restoredGroups > 0
+        ? `, ${restoredGroups} group${restoredGroups === 1 ? '' : 's'}`
+        : '';
+    return `Restored "${session.name}" (${plan.urls.length} tab${plan.urls.length === 1 ? '' : 's'}${groupNote}) in a new window.`;
   }
 
-  // In standalone web mode, launch tabs and record them in real workspace stream
+  // In standalone web mode, record restored tabs in the real workspace stream.
   const saved = await storageGet<BrowserTabItem[]>(WORKSPACE_TABS_KEY, []);
   let nextId = Date.now() % 1_000_000_000;
-  const restored: BrowserTabItem[] = session.tabs.map((st) => ({
-    id: nextId++,
-    windowId: 1,
-    title: st.title,
-    url: st.url,
-    domain: st.domain || extractDomain(st.url),
-    active: false,
-    pinned: Boolean(st.pinned),
-    audible: false,
-    muted: false,
-    discarded: false,
-    lastAccessed: Date.now(),
-    estimatedRamMb: estimateTabRamMb(st.domain || '', false, false, nextId),
-    unreadCount: 0,
-    groupTitle: st.groupName || session.name,
-    source: 'launched'
-  }));
+  const groupNameByIndex = new Map<number, string>();
+  for (const group of plan.groups) {
+    for (const index of group.indices) groupNameByIndex.set(index, group.title);
+  }
+  const pinnedSet = new Set(plan.pinnedIndices);
+  const restored: BrowserTabItem[] = plan.urls.map((url, index) => {
+    const domain = extractDomain(url);
+    const id = nextId++;
+    const groupTitle = groupNameByIndex.get(index);
+    const item: BrowserTabItem = {
+      id,
+      windowId: 1,
+      title: domain,
+      url,
+      domain,
+      active: false,
+      pinned: pinnedSet.has(index),
+      audible: false,
+      muted: false,
+      discarded: false,
+      lastAccessed: Date.now(),
+      estimatedRamMb: estimateTabRamMb(domain, false, false, id),
+      unreadCount: 0,
+      inCurrentWindow: true,
+      source: 'launched'
+    };
+    if (groupTitle) {
+      item.groupTitle = groupTitle;
+      item.groupColor = tabGroupColorFor(groupTitle);
+    }
+    return item;
+  });
   await storageSet(WORKSPACE_TABS_KEY, [...restored, ...saved].slice(0, 80));
   notifyWorkspacePeersUpdated();
-  if (session.tabs[0]?.url) {
-    window.open(session.tabs[0].url, '_blank', 'noopener,noreferrer');
+  if (plan.urls[0]) {
+    window.open(plan.urls[0], '_blank', 'noopener,noreferrer');
   }
-  return `Restored "${session.name}" (${restored.length} tabs).`;
+  return `Restored "${session.name}" (${restored.length} tab${restored.length === 1 ? '' : 's'}).`;
 }
 
 export async function syncFocusBlocker(domains: string[], active: boolean): Promise<void> {
