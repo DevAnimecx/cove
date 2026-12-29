@@ -168,6 +168,25 @@ export async function saveCachedFullArticle(
   }
 }
 
+/** Returns every cached full article (newest first) for local Library search. */
+export async function listCachedArticles(): Promise<DiscoverFullArticle[]> {
+  try {
+    const db = await openNewsCacheDb();
+    const rows = await new Promise<StoredArticleEntry[]>((resolve) => {
+      const tx = db.transaction(STORE_ARTICLES, 'readonly');
+      const req = tx.objectStore(STORE_ARTICLES).getAll();
+      req.onsuccess = () => resolve((req.result as StoredArticleEntry[]) || []);
+      req.onerror = () => resolve([]);
+    });
+    return rows
+      .filter((entry) => entry?.article?.contentHtml)
+      .sort((a, b) => (b.cachedAt || 0) - (a.cachedAt || 0))
+      .map((entry) => entry.article);
+  } catch {
+    return [];
+  }
+}
+
 export async function listCachedArticleKeys(): Promise<string[]> {
   try {
     const db = await openNewsCacheDb();
