@@ -17,11 +17,19 @@ Start with the release version and browser. Most install problems are caused by 
 2. Choose **Load Temporary Add-on** and select `manifest.json` inside the unzipped Firefox package.
 3. Temporary add-ons disappear when the browser closes. For a persistent install, use Firefox Developer Edition/Nightly and **Install Add-on From File**.
 
-Cove is not on a store in `v0.1.3`. Do not install a store listing claiming to be Cove.
+Cove is not on a store in `v0.1.3` (the last tagged release) or in the unreleased `main` build. Do not install a store listing claiming to be Cove.
 
 ## The new tab did not change
 
 Another extension or a browser policy may own the new tab page. Disable other new tab extensions, then reload the extension. In Chromium, check the new tab override in the extension's details. In Firefox, check **Settings → Home → New tabs**.
+
+## The Welcome to Cove tour keeps appearing
+
+The tour opens on a fresh install until dismissed. Dismissing it (or pressing `Esc`) writes `settings.onboardingDismissed` and `cove:onboardingDismissed`; if extension or site storage is cleared or blocked, it can reappear. Replay it from **Settings → General → Replay welcome tour** or the palette command **Replay welcome tour & network defaults**.
+
+## Cove Everywhere will not work offline
+
+Cove Everywhere is a separate PWA built to `dist-everywhere/`, not part of the extension archive. Load `npm run preview:everywhere` at `http://127.0.0.1:4174` (or serve the built folder from a stable origin) once while online so its generated service worker can precache the shell. It uses its own origin storage and does not share or sync data with the extension. Clearing site data removes its local copy. It is an offline reading/capture companion, not a mobile new-tab override.
 
 ## Discover is empty or missing stories
 
@@ -49,7 +57,7 @@ Autocomplete uses DuckDuckGo and favicons use public favicon services. Both are 
 
 - Audio starts only after a user interaction, by browser policy.
 - Check the tab is not muted and the system output is correct.
-- Try a different mode or texture; some mixes are intentionally quiet.
+- Try a different mode or one of the six textures (including Deep Brown Noise); some mixes are intentionally quiet. Sound suggestions never start audio on their own.
 - Bluetooth devices and browser audio policies can add latency or drop the graph.
 - The audio is an aesthetic tool, not a medical device. Stop if it is uncomfortable.
 
@@ -60,17 +68,34 @@ Autocomplete uses DuckDuckGo and favicons use public favicon services. Both are 
 - The five-minute pause and extension disable both bypass the block by design.
 - The blocker is a friction tool, not parental control or a security boundary.
 
+## Library is empty or missing an article
+
+Library shows only local items: your Read Later queue plus Discover articles already cached in the browser's IndexedDB. It never fetches. If Discover is disabled or its cache was cleared, only saved Read Later items appear. Save a story or open it in the Cove News reader to cache it; clear the search and tag filters to see everything again. Saved Read Later items can carry optional tags.
+
+## Cove Mind will not connect
+
+- Confirm Cove Mind is enabled in **Settings → Cove Mind** and that an OpenAI-compatible endpoint and model are entered. No provider, model, or key ships with Cove.
+- The endpoint must be HTTPS, or plain HTTP only for `localhost`, `127.0.0.1`, or `[::1]`, and must not contain credentials in the URL.
+- The API key is kept in memory and `sessionStorage` only; it is cleared when the browser session ends and is never written to settings or backups.
+- Check the provider's error message; network failures, bad keys, and non-chat-completions responses are reported in the dialog. Web content sent as a source is treated as untrusted data, so review every reply before pressing **Confirm write**.
+- If you never enable it, Cove Mind makes no request.
+
+## The update check or badge fails
+
+In the installed extension, **Settings → Backup & Updates** checks the public latest GitHub release tag at most once every six hours and caches the result locally (`cove_github_update_cache_v1`). Web preview and Everywhere make no GitHub request. A failed check does not affect any feature; blocking `api.github.com` stops the request. Update badge failure can also mean your unpacked/manual copy is already ahead of, or matches, the latest tag. Press **Check** to retry.
+
 ## Importing a backup fails
 
-Cove validates and bounds imports. A file can be rejected because it is not valid JSON, comes from an unsupported schema, or contains values outside the allowed ranges. Export a fresh backup from the same version, do not hand-edit the file, and avoid importing a backup from an unrelated extension. See [Data model](data-model.md#backup-format).
+Cove validates and bounds imports. A file can be rejected because it is not valid JSON, comes from an unsupported schema, or contains values outside the allowed ranges. The current backup format is schema v8 (settings v11); older supported backups migrate forward. Export a fresh backup from the same version, do not hand-edit the file, and avoid importing a backup from an unrelated extension. See [Data model](data-model.md#backup-format).
 
 ## The build fails
 
 - Use Node.js `>=22.18.0`.
 - Run `npm ci` from the repository root.
 - If the install was interrupted, remove `node_modules` and run `npm ci` again.
-- Ports `5173` and `4173` must be free for dev and preview.
-- A bundle failure at 170 KB is intentional. Run `npm run budget` to see the current size; do not raise the limit without documenting the trade-off.
+- Ports `5173` (dev), `4173` (extension preview), and `4174` (Everywhere preview) must be free for their respective commands.
+- A bundle budget failure is intentional. `npm run budget` enforces the split limits (140 KB initial new-tab path, 45 KB per lazy surface, 45 KB Everywhere entry, 10 KB background worker, 320 KB total runtime including Everywhere and `sw.js`) and prints each surface's size; do not raise a limit without documenting the trade-off.
+- If Playwright reports an unexpected external host, a test or feature tried to reach a host outside the offline fixture allowlist. Fix the request or fixture rather than weakening the guard.
 
 ## Reporting a bug
 

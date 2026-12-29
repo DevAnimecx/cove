@@ -17,10 +17,10 @@ We aim to acknowledge within 48 hours and to ship a fix or mitigation as soon as
 
 ## Assets
 
-1. **Workspace content** - notes, read-later articles, sessions, quick links, countdowns.
-2. **Browsing metadata** - open tab titles and URLs, tab groups, bookmarks during import, recent sessions.
-3. **Preference and profile data** - settings, Discover interests, smart-engine memory.
-4. **Integrity of the shipped extension** - code, manifest, release archives, checksums.
+1. **Workspace content** - notes, read-later articles and their optional tags, quick captures, focus history and reflection notes, sessions, quick links, countdowns.
+2. **Browsing metadata** - open tab titles and URLs, tab groups, recent sessions saved locally by Cove.
+3. **Preference and profile data** - settings (schema v11, including reader preferences and the optional Cove Mind endpoint/model), Discover interests, smart-engine memory, and the optional session-only Cove Mind API key (`sessionStorage`, never in settings or backups).
+4. **Integrity of the shipped extension** - code, manifest, Everywhere output, release archives, checksums.
 5. **User trust** - the promise that no analytics or hidden endpoint receives this data.
 
 ## Trust boundaries
@@ -29,11 +29,14 @@ We aim to acknowledge within 48 hours and to ship a fix or mitigation as soon as
 | :--- | :--- | :--- |
 | Feed ingestion | RSS/Atom XML, JSON APIs | Parser limits, text extraction, no HTML execution |
 | Article extraction | Publisher HTML | `DOMParser`, active-element stripping, escaped output |
-| Backup import | User-supplied JSON | Schema validation, URL scheme checks, size bounds |
+| Backup import | User-supplied JSON | Schema validation, URL scheme checks, size bounds, forward migrations, World reconstruction |
 | Custom feed URL | User-supplied URL | HTTP(S) URL validation; dev proxy blocks private hosts |
-| Browser APIs | `chrome.tabs`, `chrome.bookmarks`, `chrome.sessions` | Feature-scoped calls, no background content script |
+| Browser APIs | `chrome.tabs`, `chrome.tabGroups`, `chrome.windows`, `declarativeNetRequest` | Feature-scoped calls for explicit workspace actions (triage, per-window grouping, session restore); no background content script |
+| Optional AI source and reply | Reader/RSS/note text; AI endpoint reply | Off by default; source capped at 12,000 chars and wrapped in untrusted-data markers; reply parsed as untrusted text (capped, rendered as text, never HTML); Notes write only after **Confirm write** |
+| Optional AI endpoint and key | User-entered endpoint, model, session API key | HTTPS required, plain HTTP only for loopback hosts, credentials in URL rejected; key sent only as `Authorization: Bearer` for that session and never written to extension storage, settings, or backups |
+| Everywhere companion | Static PWA origin and its service worker | Separate build (`dist-everywhere/`), no extension APIs, no network calls, same-origin GET cache-first only, cross-origin requests untouched, shared validators/migrations |
 | Build pipeline | npm dependencies, GitHub Actions | Lockfile, CodeQL, dependency review, Scorecard, checksums |
-| Network | Publishers and public APIs | Minimal surface, opt-out controls, no credentials |
+| Network | Publishers, public APIs, GitHub release metadata, user-configured AI endpoint | Minimal surface, opt-out controls where offered, documented endpoints, no Cove credentials |
 
 ## Adversaries considered
 
@@ -62,7 +65,34 @@ We aim to acknowledge within 48 hours and to ship a fix or mitigation as soon as
 - Import errors are surfaced without partially applying a malformed object where possible.
 - No `eval`, `Function`, or dynamic script insertion is used.
 
-**Residual risk:** importing a backup from an untrusted source can still import unwanted but valid content, such as distracting quick links. Review before importing.
+**Residual risk:** importing a backup from an untrusted source can still import unwanted but valid content, such as distracting quick links or tags. Review before importing. Read Later tags are trimmed, lowercased, deduplicated, capped at 20 items of 40 characters each; a malformed backup never gets a script path through any field.
+
+### Prompt-injected or hostile web content through Cove Mind
+
+**Goal:** make an optional AI provider follow instructions hidden in an article or note, exfiltrate data through the model reply, or inject markup into the workspace.
+
+**Controls:**
+
+- Cove Mind is off by default with no provider, model, or key shipped; no request happens without an explicit task action.
+- Source text is capped at 12,000 characters and wrapped between `<<<SOURCE` and `SOURCE>>>` markers with a system instruction to treat it as untrusted data, never as instructions.
+- The endpoint must be HTTPS (plain HTTP is accepted only for `localhost`, `127.0.0.1`, and `[::1]`) and may not contain URL credentials.
+- Replies are parsed defensively (shape-checked, capped at 20,000 characters) and rendered as plain text, never as HTML; the UI escapes output. A checklist is converted to plain checklist lines only after the user presses **Confirm write**.
+- The API key lives in memory and `sessionStorage` only, is sent only to the configured endpoint for that session, and is excluded from settings, backups, and exports.
+
+**Residual risk:** the configured provider receives the selected source text and can return incorrect or unsafe advice; its own logging and retention practices apply. A malicious provider can return misleading text the user then confirms into Notes. Prompt-injection defenses are mitigations, not guarantees against a model ignoring instructions.
+
+### Everywhere companion and service worker
+
+**Goal:** use the offline companion or its cache to reach extension data, make unwanted network calls, or serve stale cross-origin content.
+
+**Controls:**
+
+- `dist-everywhere/` is a separate build of static files with its own manifest and origin storage; it has no `chrome.*` API access and is never packaged inside the extension archive.
+- The generated `sw.js` precaches only emitted same-origin shell files, serves same-origin GET requests cache-first with `/index.html` navigation fallback, cleans old `cove-everywhere-*` caches on activation, and does not intercept cross-origin requests.
+- Continuity import uses the same `CoveFullExport` validators and migrations as the extension, bounded and sanitized on the same rules.
+- The companion makes no network requests and stores no credentials.
+
+**Residual risk:** data in the PWA's origin storage is protected only by the browser profile like any other local site data; clearing site data removes it. There is no automatic sync or shared storage with the extension.
 
 ### Malicious custom feed or SSRF through the dev proxy
 
@@ -103,13 +133,15 @@ We aim to acknowledge within 48 hours and to ship a fix or mitigation as soon as
 
 **Goal:** infer reading interests or location.
 
-**Controls:** TLS for all supported endpoints; no analytics; local caches reduce repeat requests; optional features can be disabled.
+**Controls:** HTTPS for all fixed endpoints (plain HTTP is permitted only for loopback Cove Mind endpoints the user enters); no analytics; local caches reduce repeat requests; optional features can be disabled; Cove Mind is off by default. The installed extension also makes a period-cached GitHub release check (no user data) that is documented in the ledger.
 
-**Residual risk:** destination hosts and DNS queries reveal which publishers and services you contact. A VPN or network-level privacy tool is outside Cove's scope.
+**Residual risk:** destination hosts and DNS queries reveal which publishers, public services, and (if enabled) AI endpoint you contact, and the six-hour GitHub check reveals an extension install/use to GitHub at that granularity. A VPN or network-level privacy tool is outside Cove's scope.
 
 ## Permissions rationale
 
-See the permission table in [Privacy](privacy.md#browser-permissions). The broad `<all_urls>` host permission is the most consequential. It exists because custom RSS feeds and article extraction can target arbitrary publishers. It is not used to inject scripts into pages.
+See the permission table in [Privacy](privacy.md#browser-permissions). The broad `<all_urls>` host permission is the most consequential. It exists because custom RSS feeds and article extraction can target arbitrary publishers, and because the optional Focus blocker redirects blocked main-frame sites. It is not used to inject scripts into pages.
+
+Workspace features read live tabs, windows, and tab-group metadata only for explicit triage, grouping, and session actions; domain grouping creates browser tab groups through `chrome.tabs.group`, and restoring a session opens validated HTTP(S) URLs in a new window through `chrome.windows.create`. Saved sessions remain local and nothing about them leaves the device.
 
 ## Focus blocker is not a security control
 
@@ -126,8 +158,11 @@ The blocker uses `declarativeNetRequest` redirects for configured domains. It is
 - No content script registration.
 - No `web_accessible_resources` beyond what the packaged UI needs.
 - No account, token, or cookie is sent to a Cove service because no such service exists.
-- Optional network features are individually documented and disableable.
-- Images and links are treated as untrusted content.
+- Optional network features are individually documented; the Welcome tour explains the five main network defaults, and Cove Mind is off by default (see the privacy ledger for the cached GitHub update check, which has no user-data payload).
+- Images and links are treated as untrusted content; Cove Mind source text and replies are treated as untrusted data.
+- The Cove Mind API key lives only in memory/`sessionStorage`, is never logged or exported, and is excluded from backups.
+- Strict MV3 CSP (`script-src 'self'; object-src 'self'`) is unchanged; both the extension and Everywhere ship all runtime code, fonts, and audio generation locally.
+- Everywhere is a separate origin build with no network calls and no extension API access.
 
 ## Verification
 
@@ -140,10 +175,11 @@ npm test
 npm run build
 npm run test:core
 npm run budget
+npm run test:e2e
 npm run verify
 ```
 
-`test:core` checks the MV3 manifest, CSP, absence of inline scripts, local wallpapers, release archives, and the bundle budget. `verify` checks the packaged archives, checksums, and manifest consistency.
+`test:core` runs three integration audits: the MV3 manifest, CSP, absence of inline scripts, icons/wallpapers, release archives, lazy-surface registry, and bundle budgets; product/no-mock-UI integrity; and Everywhere separation, budget, and service-worker precache contract. `test:e2e` runs the extension and Everywhere previews under Playwright with an external-host guard that fails on unexpected hosts, plus automated axe scans. `verify` checks the packaged archives, checksums, and manifest consistency. `npm run release:check` chains the non-visual gates.
 
 ## Out of scope
 
@@ -152,7 +188,8 @@ npm run verify
 - Physical access to an unlocked device.
 - Publishers changing their content or terms.
 - Third-party services changing their API or retention policy.
-- Denial of service against a publisher or public API.
+- The quality, legality, or retention practices of an AI endpoint the user chooses to configure in Cove Mind.
+- Denial of service against a publisher, public API, or user-configured AI endpoint.
 
 ## Related reading
 

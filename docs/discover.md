@@ -1,6 +1,6 @@
 # Cove Discover
 
-Cove Discover is the reading room inside the new tab: a two-pane newsroom with curated feeds, keyless public APIs, custom RSS, a local interest model, an offline cache, and a distraction-free reader.
+Cove Discover is the reading room inside the new tab: a two-pane newsroom with curated feeds, keyless public APIs, custom RSS, a local interest model, an offline cache, a distraction-free reader with typography controls, and a local **Library** that merges Read Later with cached Discover articles.
 
 It is not a social feed, an algorithmic engagement machine, or a paywall bypass. It is a local aggregator that shows what published sources are saying and lets you read without the surrounding page.
 
@@ -107,6 +107,19 @@ The reader fetches the original article and extracts the main prose locally:
 
 The reader does not execute publisher scripts, does not embed remote frames, and does not attempt to defeat paywalls. Some sites will not work. That is an accepted limitation.
 
+**Reader controls:** the reader toolbar exposes serif/sans (`fontMode`), Small/Medium/Large (`fontScale`), and Glass/Paper/Night (`paperTone`) options stored in `settings.reader`. **Print** and **Export** build a standalone, sanitized HTML copy of the current article; exporting downloads it locally.
+
+## Library and Read Later tags
+
+**Library** (palette: **Open Library**) is a local sheet that merges:
+
+- your saved **Read Later** queue, and
+- Discover articles already stored in the IndexedDB `article_cache` with reader HTML (sorted by `cachedAt`, newest first).
+
+It searches titles, domains, notes, tags, and stored article text, filters by tag or unread state, and shows which entries have an offline copy. Entries can be opened in Read Later or the Cove News reader, exported as standalone sanitized HTML, printed, saved to Read Later, or removed locally after confirmation. Library never makes a network request.
+
+Read Later items accept up to 20 optional tags. Each tag is trimmed, lowercased, and capped at 40 characters, duplicates are dropped, and an empty list is omitted. Tags are stored with the item in IndexedDB `cove_local_db` / `read_later`, edited and filtered in Library, and travel in JSON backups (schema v8). Story cards and the Cove News reader's **Save Offline** action add the current article to Read Later.
+
 ## Cache
 
 | Layer | Content | Limit |
@@ -114,6 +127,7 @@ The reader does not execute publisher scripts, does not embed remote frames, and
 | Memory | Current feed and opened articles | Session |
 | IndexedDB `feed_cache` | Feed snapshot | 90 stories |
 | IndexedDB `article_cache` | Full articles | 120 articles, LRU by `cachedAt` |
+| IndexedDB `cove_local_db` / `read_later` | Saved Read Later items with optional tags | User-controlled |
 
 Freshness targets: 3 minutes for the feed, 30 minutes for weather (separate), 20 minutes for the RSS widget. Cached content is served immediately while a refresh runs in the background where possible.
 
@@ -123,13 +137,15 @@ The cache is local. Clearing site data or resetting Cove removes it.
 
 - The last feed snapshot can render without a network.
 - Cached full articles can be read offline.
+- Library can search and open local entries with offline copies; entries without stored article text show the saved summary and original link.
+- Cove Everywhere (separate PWA companion, built to `dist-everywhere/`) offers offline access to Read Later entries with stored text, notes, Quick Capture, and continuity import/export; it does not sync with the extension.
 - Images may be missing offline unless the browser cached them.
 - Custom feeds that have never loaded cannot appear offline.
 - Refresh failures do not erase the last good cache.
 
 ## Privacy
 
-Discover is a network feature. On a new tab it can contact the curated feeds and public APIs, publisher pages for missing metadata, and publisher images. See the [privacy ledger](privacy.md#network-ledger) for the full list and the controls.
+Discover is a network feature. On a new tab it can contact the curated feeds and public APIs, publisher pages for missing metadata, and publisher images. Reader typography settings, Library searches, and Read Later tags stay local. If you explicitly send chosen reader text to Cove Mind, it goes only to the endpoint you configured; see the [privacy ledger](privacy.md#network-ledger) for the full list, defaults, and controls.
 
 There is no Cove recommendation server. The interest profile never leaves the device.
 
@@ -149,7 +165,7 @@ There is no Cove recommendation server. The interest profile never leaves the de
 - Images are controlled by publishers and may track requests.
 - The ranking is a small local heuristic, not a news judgment system.
 - Topic classification is a static mapping per source plus keyword signals; it can misclassify edge cases.
-- No full-text search across the archive yet.
+- No full-text search across the entire Discover archive; Library searches only Read Later items and articles already cached locally.
 
 ## Related reading
 

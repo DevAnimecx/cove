@@ -21,7 +21,7 @@ flowchart LR
 
 - **Pad**: four detuned oscillators tuned to an open chord voicing. Slow attack and release avoid clicks.
 - **Modulation**: a low-frequency oscillator moves filter cutoff and amplitude together. The rate and depth are tuned per mode.
-- **Textures**: filtered noise and shaped resonance create rain, room tone, velvet noise, waves, and wind.
+- **Textures**: filtered noise and shaped resonance create rain, room tone, velvet noise, waves, wind, and deep brown noise.
 - **Speech shield**: a gentle peaking filter around the speech band reduces the intelligibility of nearby conversation without claiming to remove it.
 - **Analyser**: real spectrum data drives the visualizer. It is not a decorative animation.
 
@@ -44,15 +44,20 @@ Higher depth is not "better"; it is more noticeable. Users who are sensitive to 
 
 ## Soundscapes
 
-The mixer blends five textures independently:
+The mixer blends six textures independently:
 
 - rain,
 - café room tone,
 - white/velvet noise,
 - waves,
-- pine wind.
+- pine wind,
+- **Deep Brown Noise** (`soundMix.brown`, default 0).
 
-Each layer has its own gain and lifecycle. Switching modes fades layers rather than cutting them abruptly. All audio stops when the user stops the sound or closes the tab.
+Deep Brown Noise is generated in the same Web Audio graph as the other textures (no sample or audio file) with a darker, low-frequency-weighted character. Each layer has its own gain and lifecycle. Switching modes fades layers rather than cutting them abruptly. All audio stops when the user stops the sound or closes the tab.
+
+## Sound suggestions
+
+Focus Sound can suggest a mode with a short, visible reason and basis (a completed break, recent session history, or time of day). The suggestion is shown in the Sound Sanctuary and can be dismissed; the dismissed key is stored in `settings.focus.dismissedSoundKey` so the same suggestion does not keep returning. Suggestions are simple local heuristics derived from your own history and clock — they are optional, dismissible, and not clinical recommendations. The suggestion helper lives in `src/lib/focus-review.ts` (`suggestNeuralSound`, `recommendedNeural`).
 
 ## Audio safety
 
@@ -72,7 +77,7 @@ If you experience discomfort, dizziness, tinnitus, or headache, stop using the a
 - Oscillators and gains are torn down when a mode changes or audio stops.
 - The analyser reads a byte frequency array only while the visualizer is visible.
 
-The engine is deliberately small enough to fit inside the 170 KB code budget. If you add a new mode, measure the bundle and test cleanup.
+The engine is deliberately small enough to stay inside the split code budgets (current `main` build, Horizon M8: 139.3 KB initial new-tab path, 289.2 KB total runtime including Everywhere, with the Sound Sanctuary lazy surface at 4.9 KB). If you add a mode or texture, measure the bundle with `npm run budget` and test cleanup.
 
 ## Adding a mode
 

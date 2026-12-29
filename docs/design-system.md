@@ -93,6 +93,12 @@ Eight local scenes ship with the extension: Alpine Mist, Sheltered Cove, Summer 
 
 Wallpapers are decorative. Text contrast must remain acceptable with the wallpaper removed or replaced, which is why panels carry their own surface tint.
 
+### Worlds and Studio Gallery
+
+**Worlds** are named local scene + optics presets layered over the atmosphere system. Five starter Worlds ship read-only — Cloud Sanctuary, Still Horizon, Aurora Fjord, Kyoto Rain, and Twilight Café — and up to 12 custom Worlds can capture the live look. A World stores the accent preset, a bundled scene, Cloud Sky, gradient, or solid canvas, and optics (fit, dim, blur, brightness, contrast, vignette, auto-brightness, chameleon accent). Capturing a local upload or a remote URL is refused; Worlds stay portable and offline.
+
+Applying a World updates the live backdrop and captures the active Room. Settings → Atelier & Worlds embeds the Worlds card (live pill, save, rename, recapture from the current look, confirm-remove), and the command palette exposes Apply/Live World entries. The **Studio Gallery** is a lazy-loaded sheet opened from the bottom micro-bar, side dock, or command palette: it gathers Worlds chips with inline save, the eight bundled 4K scenes with local luminance badges, Brightness / Scrim Dim / Backdrop Blur sliders, Auto-Brightness Adapt and Chameleon Accent toggles, Frosted Light / Smoked Dark buttons, and a Full Studio handoff to Settings → Atelier & Worlds. `Esc` closes the sheet and restores focus. Selection is expressed with native buttons, `aria-pressed`, and a live pill rather than colour alone.
+
 ## Motion
 
 - Stage changes use short opacity and transform transitions.
@@ -109,9 +115,40 @@ Cove uses a small set of inline SVG icons with consistent stroke weight and roun
 
 ## Components
 
+### Layout 2.0
+
+Layer 2.0 gives the Bento grid predictable control without free-form canvas chaos:
+
+- **Explicit spans.** Each card stores a `colSpan` (1–6 columns) and `rowSpan` (1–3 rows). Cards saved with the older `size` field (`S`/`M`/`L`) still map to spans until they are edited.
+- **Density presets.** Global density is **Airy**, **Balanced**, or **Compact**, expressed as CSS variables that adjust card gaps, internal padding, and the grid row floor. Airy uses a 22px gap, Balanced 16px, and Compact 10px. A card can override the global density or follow it.
+- **Contract with the grid.** The grid does not allow arbitrary overlap. Bounded spans keep a single card from swallowing the page, and pinned cards can be reordered with the arrow controls.
+- **Keyboard parity.** Settings → Bento Layout exposes global columns, density, and per-card column/row/density steppers. Inside the Bento edit dock, every toggle, span stepper, column button, and density button is a native button with `aria-pressed`; the toolbar is a labelled region with `role="toolbar"`.
+
+### Stillwater
+
+Stillwater is the calm home stage (`5`). It is a layout mode, not a separate app:
+
+- The centrepiece carries the active Room name alongside the greeting, large clock, date, and the same search field used on Bento and Ambient.
+- A Room rail below the search lets the user switch Rooms with `aria-pressed` buttons and opens Settings → Rooms from the “Rooms…” action.
+- Entering Stillwater trims the surrounding floating corners and bottom micro-bar so the wallpaper, type, and clock breathe; global shortcuts and the command palette still work.
+- It obeys the same theme, accent preset, typography scale, font pair, and reduced-motion rules as every other stage.
+
+### Rooms
+
+Rooms are **named local workspace contexts**, not accounts, sync profiles, or private browsing containers. A Room remembers:
+
+- which Bento cards are visible,
+- which Quick Access groups are shown,
+- the atmosphere: accent preset, background type, curated scene index, gradient, and solid colour,
+- the Focus Sound mix and sound mode.
+
+Three starter Rooms ship with the default settings (settings schema v11, alongside Worlds and the reader/Cove Mind/onboarding fields): **Plan** (the classic dashboard defaults, including Cobalt/cloud/Sheltered Cove atmosphere and no sound), **Read** (Quick Access, Read Later, RSS; Harbor/pastel horizon; Calm Reading sound with no neural mode), and **Write** (Quick Access, Focus, Notes; work/dev link groups; Nordic/zen garden; rain + café sound with Creative Flow mode). Users can create up to 12 Rooms from the current setup, rename them, retune visibility, groups, sound, or atmosphere, and delete any Room while at least one remains. Switching captures the live state back into the outgoing Room before restoring the incoming one. Rooms are stored inside `CoveSettings`, included in JSON backups, and never leave the device.
+
 ### Surfaces
 
 - Stage canvas: wallpaper or gradient plus atmosphere filters.
+- Stillwater stage: single centred sanctuary column with reduced persistent chrome and a Room switcher rail.
+- Side dock: a fixed single-column rail of 36px icon buttons on desktop — Dashboard, Stillwater, Discover, Ambient, Focus, a divider, Tools, and Settings — roughly 50px wide and 300px tall at the default viewport, with right-side tooltips and accessible names. **Tools** is a disclosure (`aria-expanded`, `aria-controls`) that opens the labelled **Cove tools** panel beside the rail; each tool is an icon + label row with real count chips (open captures, unread Read Later, saved sessions), a Room tag, a Playing tag, or a keyboard hint where a shortcut exists. Quick Capture, Sidekick, Library, and Sound Sanctuary sit above a divider; Command Palette, Tab Sessions, Studio Gallery, Rooms, Edit Cards, and the Smart Engine Inspector (when enabled) sit below it. An accent dot on Tools signals open captures, unread Read Later items, or tab cleanup attention. The panel is a lazy chunk (`DockToolsPanel`, 2.6 KB) loaded on first open so the rail stays inside the initial budget. Opening Tools focuses the first row; `ArrowDown`/`ArrowUp`/`Home`/`End` move between rows, `Escape` closes the panel and returns focus to Tools, and an outside pointer/focus or stage change dismisses it. Choosing a tool focuses Tools before the surface opens, so closing the surface restores focus to the dock. At 900px and narrower the rail becomes a centered bottom row and the panel opens above it, centred and width-capped to the viewport.
 - Panel: glass surface with a 1px rim and a soft shadow.
 - Popover: elevated panel with a stronger rim and a compact shadow.
 - Modal: full-viewport scrim plus a centred or edge-aligned panel.

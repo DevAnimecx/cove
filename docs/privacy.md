@@ -9,16 +9,20 @@ Cove is local-first, but "local-first" does not mean "offline-only." This page s
 - No Cove server receives your data.
 - Notes, sessions, read-later articles, settings, and the smart-engine profile are stored in your browser profile.
 - Network requests go to the publishers and public services you enable. They can see your IP address and request timing, like any other web request.
-- Discover, the RSS widget, weather, favicons, search suggestions, and read-later metadata are network features. Several are enabled by default because the product is a news and weather surface; each can be turned off.
+- Discover, the RSS widget, weather, favicons, search suggestions, and read-later metadata are network features. Several are enabled by default because the product is a news and weather surface; each can be turned off. The first-run welcome tour explains them and lets you turn each off.
+- The installed extension also checks the public latest GitHub release tag at most once every six hours so Settings can show an update notice (cached locally; no Cove identifier or user data). There is no in-product switch for it, and web preview and Cove Everywhere make no such request; see the [network ledger](#network-ledger).
+- **Cove Mind** is an optional AI bridge that is **off by default**. No provider, model, or API key is shipped. If you enable it and configure an OpenAI-compatible endpoint, a request leaves the device only when you explicitly run a task. The API key stays in memory/`sessionStorage` and is never stored in settings or backups.
+- **Cove Everywhere** (the separate PWA companion) makes no network requests and has no account or sync.
 - Unsplash wallpapers are opt-in and off by default.
 
 ## What is stored locally
 
 | Data | Location | Purpose |
 | :--- | :--- | :--- |
-| Settings, layout, theme, focus preferences | `chrome.storage.local` key `settings` | Restore the workspace |
+| Settings, layout, Rooms, Worlds, reader preferences, Cove Mind endpoint/model, onboarding flag, focus preferences | `chrome.storage.local` key `settings` | Restore the workspace |
 | Quick links and groups | `chrome.storage.local` | Workspace shortcuts |
 | Notes | `chrome.storage.local` | Local scratchpad |
+| Quick Capture inbox and pending captures | `chrome.storage.local` keys `captures`, `pending_captures` | Local tasks, notes, and links |
 | Sessions | `chrome.storage.local` | Saved tab sets |
 | RSS feeds, cached headlines | `chrome.storage.local` | RSS widget |
 | Weather cache | `chrome.storage.local` | Offline weather card |
@@ -26,15 +30,20 @@ Cove is local-first, but "local-first" does not mean "offline-only." This page s
 | Discover profile | `chrome.storage.local` | Topic and source preferences |
 | Discover feed cache | IndexedDB `cove_news_cache_v1` | Faster, offline-friendly feed |
 | Full articles | IndexedDB `cove_news_cache_v1` | Offline reader, up to 120 articles |
-| Read-later queue | IndexedDB `cove_local_db` | Offline reading list |
+| Read-later queue (with optional tags) | IndexedDB `cove_local_db` | Offline reading list |
 | Local wallpaper | IndexedDB `cove_local_db` | Custom background |
 | Pre-paint theme cache | `localStorage` key `cove_fast_boot` | Avoid a theme flash |
+| Onboarding dismissal flag | `localStorage` key `cove:onboardingDismissed` | Avoid showing the welcome tour again |
+| GitHub release check cache | `chrome.storage.local` key `cove_github_update_cache_v1` (extension only) | Avoid re-checking the latest GitHub release more than once every 6 hours; holds version tags, timestamp, and download URL, never user data |
+| Optional Cove Mind API key | `sessionStorage` key `cove:mind-key` (memory mirror) | Authorize explicit Cove Mind requests; cleared when the session ends |
 
-There is no server-side copy. Uninstalling the extension or clearing site data removes the local copy. Use **Settings > Data** to export a JSON backup before uninstalling.
+Rooms and Worlds are named local contexts stored inside `settings` (schema **v11**; Worlds capture only bundled scenes/CSS and optics, never local uploads or remote URLs). The same object holds reader typography (`reader`), the optional Cove Mind endpoint/model/off-by-default flag (`mind`), the onboarding flag, `dismissedSoundKey`, per-session Focus reflection notes, and the six-texture `soundMix` including `brown`. Read Later items may carry local `tags`. None of these add a network destination, and all are included in JSON backups (backup schema **v8**) except the API key, which is never written to settings or backups. Saved tab sessions store HTTP(S) URLs, titles, domains, pins, group names, and an optional recapture timestamp in `sessions`; workspace summaries and per-window domain grouping are computed from live browser tabs and are not uploaded anywhere. There is no server-side copy. Uninstalling the extension or clearing site data removes the local copy. Use **Settings > Backup & Updates** to export a JSON backup before uninstalling.
+
+**Cove Everywhere** stores its companion data in the same plain-web shapes: `localStorage` keys prefixed with `cove:` and IndexedDB `cove_local_db` / `read_later`, scoped to the origin that serves the PWA. It has no extension APIs and no server; moving data between it and the extension is an explicit JSON export/import.
 
 ## Network ledger
 
-This table is the complete production network surface in `v0.1.3`. The exact endpoints are visible in source.
+This table is the complete production network surface on `main` (Horizon M0–M8, unreleased after `v0.1.3`) plus the pre-existing features. Most of it was already present in `v0.1.3`; the Horizon work adds only the optional, user-configured **Cove Mind** endpoint below and no other network destination. The exact endpoints are visible in source.
 
 | Feature | Destination | When | Default | Can disable |
 | :--- | :--- | :--- | :--- | :--- |
@@ -52,6 +61,13 @@ This table is the complete production network surface in `v0.1.3`. The exact end
 | Favicons | `google.com/s2/favicons`, `icons.duckduckgo.com` | When a quick link or tab needs an icon | On | Settings > Appearance/Search |
 | Read-later metadata | The saved page URL | When you save an article, if metadata fetch is on | On | Settings > Privacy & Feeds |
 | Unsplash scene image | `images.unsplash.com` | Only when you enable Unsplash for a curated scene | Off | Keep local wallpapers |
+| GitHub update check | `api.github.com/repos/DevAnimecx/cove/releases/latest` (read-only release metadata) | Installed extension only: on new-tab load when the 6-hour local cache is empty or stale, and when you press **Check** in Settings → Backup & Updates | On in the installed extension (no request in web preview or Everywhere) | No in-product switch; the answer is cached for 6 hours, and blocking `api.github.com` stops it |
+| GitHub update download | `github.com/DevAnimecx/cove/releases/latest/download/cove-<browser>-mv3.zip` | Only when you press **Download** for a newer release in Settings → Backup & Updates | Off until pressed | Do not press Download |
+| Cove Mind (optional AI) | The OpenAI-compatible chat-completions endpoint you configure (HTTPS or loopback HTTP only, no credentials in the URL) | Only when Cove Mind is enabled, you configure an endpoint, and you explicitly run Summarize, Action checklist, or Questions | Off | Keep Cove Mind disabled, clear the endpoint, or close the dialog |
+
+The GitHub update check fetches only the public latest-release tag so Settings can tell you whether a newer release exists. It sends no Cove identifier, settings, history, or reading data, and it is not one of the five switches in the Welcome to Cove tour. Its cache stores the version tags, check time, and download URL in extension storage so new tabs do not repeat it for six hours. It is not counted in the in-session network ledger below.
+
+Cove Mind sends the selected source text (capped at 12,000 characters and wrapped in untrusted-data markers), the task instruction, and the model name to the endpoint you entered. If you entered an API key for the session, it is sent only as `Authorization: Bearer <key>`. The endpoint operator's own privacy practices apply to that request. Each request increments the in-session request ledger (`networkLedger.mind`); no request is attempted in the background or on startup.
 
 ### What is never requested
 
@@ -59,7 +75,9 @@ This table is the complete production network surface in `v0.1.3`. The exact end
 - No analytics, tag manager, session replay, heatmap, or A/B testing endpoint.
 - No ad network or sponsored content feed.
 - No remote JavaScript, remote CSS, or remote audio.
-- No Cove synchronization endpoint.
+- No remote gallery or scene library; Worlds and the Studio Gallery use bundled scenes and CSS.
+- No Cove synchronization endpoint, account, or hosted AI proxy; no default AI provider or model is ever contacted.
+- No network requests at all from the Cove Everywhere companion or from the welcome tour (turning a network switch off only updates local settings).
 
 ## Defaults and informed consent
 
@@ -71,40 +89,43 @@ Cove is not a "network silent by default" product. The default build is a functi
 - Live search suggestions: on.
 - Favicon service: on.
 - Read-later metadata fetch: on.
+- GitHub update check: on in the installed extension, cached for 6 hours (not part of the Welcome tour switches; no request in web preview or Everywhere).
+- Cove Mind: off, with no provider, model, or key. Everywhere: no network use.
+
+On a fresh install, the **Welcome to Cove** tour presents these defaults with per-feature switches; the tour itself makes no network request. It can be replayed later from Settings → General or the palette (**Replay welcome tour & network defaults**).
 
 If you want a network-minimal configuration:
 
 1. Open **Settings > Privacy & Feeds** and disable Discover and RSS.
 2. Open **Settings > General** and disable weather.
 3. Open **Settings > Search** and disable live suggestions and the favicon service.
-4. Keep Unsplash off.
+4. Keep Unsplash off and leave **Cove Mind** disabled.
 5. Use local wallpapers and the built-in audio engine, which never touch the network.
 
-The Settings Studio includes a live network ledger that counts requests by category during the session. It is a transparency aid, not a guarantee that every browser-level request is visible to the page.
+The Settings Studio includes a live network ledger that counts requests by category during the session, including `networkLedger.mind` for explicit Cove Mind requests. It does not count the background GitHub update check or browser-level requests, and it resets on reload; it is a transparency aid, not a complete packet capture.
 
 ## Browser permissions
 
 | Permission | Why Cove asks | What it enables |
 | :--- | :--- | :--- |
 | `storage` | Persist the workspace | Settings, notes, sessions, caches |
-| `tabs` | Tab triage and sessions | Read tab titles/URLs, close, mute, group, suspend |
-| `tabGroups` | Group tabs by domain | Chromium tab groups |
-| `sessions` | Restore recently closed tabs where supported | Session restore |
-| `bookmarks` | Bookmark import | Read bookmarks during an explicit import |
+| `tabs` | Tab triage and sessions | Read tab titles/URLs and window membership, close, mute, group, suspend, focus |
+| `tabGroups` | Group tabs by domain and show workspace groups | Read group titles/colors and apply colors when grouping by domain |
 | `contextMenus` | Save to Read Later | Right-click action |
 | `declarativeNetRequest` + `declarativeNetRequestWithHostAccess` | Focus blocker | Redirect blocked main-frame requests |
 | `alarms` | Auto-snapshot and blocker resume | Scheduled local jobs |
 | `https://api.open-meteo.com/*` | Weather | Forecast requests |
 | `https://geocoding-api.open-meteo.com/*` | City search | Geocoding requests |
-| `<all_urls>` | RSS, article extraction, favicons, custom feeds | Fetch the sources you choose |
+| `<all_urls>` | Focus blocker redirects, RSS, article extraction, custom feeds | Redirect blocked main-frame sites and fetch the sources you choose |
 
-`<all_urls>` is broad because a custom RSS reader and article extractor cannot know every publisher in advance. Cove does not inject a content script into every page and does not read page content in the background. The permission is used for explicit feature requests from the extension page and worker.
+`<all_urls>` is broad because a custom RSS reader, article extractor, and optional focus blocker cannot know every site in advance. Cove does not inject a content script into every page and does not read page content in the background. The permission is used for explicit feature requests from the extension page and worker. Cove does not request `sessions` or `bookmarks` browser APIs: saved sessions live in Cove's own storage, and bookmark import reads only an HTML file you pick.
 
 ## Data portability and deletion
 
-- **Export:** Settings > Data produces a JSON file containing settings, lists, sessions, read later, feeds, countdowns, and smart memory.
-- **Import:** JSON is validated and bounded before use. Invalid URLs and hostile values are rejected or clamped.
-- **Delete:** Settings > Data includes a factory reset that clears Cove keys and IndexedDB stores.
+- **Export:** Settings > Backup & Updates produces a JSON file (backup schema v8) containing settings (schema v11, including Rooms, Worlds, reader preferences, Focus notes, and the Cove Mind endpoint/model — never the API key), lists, sessions, captures, Read Later items with tags, feeds, countdowns, and smart memory.
+- **Import:** JSON is validated and bounded before use. Invalid URLs and hostile values are rejected or clamped; older backups migrate forward.
+- **Delete:** Settings > Backup & Updates includes a factory reset that clears Cove keys and IndexedDB stores. Clearing the browser session removes the in-memory/`sessionStorage` Cove Mind key; it is never part of a backup.
+- **Everywhere:** data lives in the PWA's origin storage; clear site data or use the Continuity tab's local erase, and export/import `CoveFullExport` JSON to move it.
 - **Uninstall:** Removing the extension removes extension storage; browser profile backups may retain copies until overwritten.
 
 ## Children and sensitive data

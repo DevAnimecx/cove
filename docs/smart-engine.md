@@ -1,6 +1,6 @@
 # Smart engine
 
-The Cove Smart Engine (CSE v4) is an on-device adaptive layer. It learns from local interactions, maps circadian rhythms, and predicts short workflow chains. It has no cloud model, no account, and no pre-seeded behaviour.
+The Cove Smart Engine (Smart Engine v4) is an on-device adaptive layer. It learns from local interactions, maps circadian rhythms, and predicts short workflow chains. It has no cloud model, no account, and no pre-seeded behaviour.
 
 The engine is optional. It can be set to full autonomous, assisted, or manual, and every automation can be disabled individually.
 
@@ -13,7 +13,7 @@ The engine records typed signals:
 - search engine choices,
 - widget interactions,
 - focus starts, completions, and aborts,
-- neural audio mode and soundscape choices,
+- Focus Sound mode and soundscape choices,
 - scene changes,
 - command-palette actions.
 

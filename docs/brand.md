@@ -6,7 +6,7 @@ Cove is a quiet product. The brand should feel like a well-made room: warm light
 
 - Written **Cove** in prose. Not COVE, not Cove™.
 - The wordmark is set in a humanist sans or the Editorial serif depending on context.
-- Product surfaces use **Cove Discover**, **Cove News**, **Smart Engine**, **Focus Sanctuary**, and **Sound Sanctuary** as proper names.
+- Product surfaces use **Cove Discover**, **Cove News**, **Cove Everywhere**, **Cove Mind**, **Smart Engine**, **Focus Sanctuary**, and **Sound Sanctuary** as proper names.
 - The repository is `cove`; the extension package is `cove-tab`. The landing site is planned in the separate `cove-landing` project and is not deployed; use the GitHub repository as the canonical public URL until it is.
 
 ## Tagline
@@ -61,7 +61,7 @@ Do not use more than two families in one asset. Do not use all caps for long hea
 | :--- | :--- |
 | Calm, specific, quietly confident | Hype, urgency, growth language |
 | "Cove keeps your tabs healthy." | "Revolutionary AI tab optimizer!" |
-| "166.2 KB gzipped, measured." | "The smallest extension ever." |
+| "139.3 KB initial new-tab path, 289.2 KB total runtime, measured." | "The smallest extension ever." |
 | "No account, no analytics, no Cove server." | "0 network calls." |
 | "Designed for focus." | "Clinically proven to double focus." |
 | "11 curated feeds + 3 APIs." | "20+ premium sources." |
@@ -91,7 +91,7 @@ Short bio:
 
 Launch line:
 
-> A new tab should give you a place to think, not another feed to scroll. Cove is open source, local-first, and 166.2 KB gzipped.
+> A new tab should give you a place to think, not another feed to scroll. Cove is open source, local-first, and 139.3 KB gzipped on the initial new-tab path (289.2 KB total runtime).
 
 ## Licensing of brand assets
 
