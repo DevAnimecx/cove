@@ -18,6 +18,7 @@
     { id: 'rain', label: 'Gentle Rain', icon: 'cloud-rain' },
     { id: 'waves', label: 'Cove Waves', icon: 'waves' },
     { id: 'whitenoise', label: 'Velvet Noise', icon: 'volume' },
+    { id: 'brown', label: 'Deep Brown Noise', icon: 'moon' },
     { id: 'wind', label: 'Pine Wind', icon: 'sun' },
     { id: 'cafe', label: 'Quiet Café', icon: 'coffee' }
   ];
@@ -32,25 +33,25 @@
       label: 'Rainy Deep Work',
       mode: 'deep_focus',
       depth: 'balanced',
-      mix: { waves: 0, rain: 0.62, cafe: 0, whitenoise: 0.25, wind: 0 }
+      mix: { waves: 0, rain: 0.62, cafe: 0, whitenoise: 0.25, wind: 0, brown: 0.16 }
     },
     {
       label: 'Coastal Alpha Flow',
       mode: 'creative_flow',
       depth: 'balanced',
-      mix: { waves: 0.68, rain: 0, cafe: 0, whitenoise: 0, wind: 0.28 }
+      mix: { waves: 0.68, rain: 0, cafe: 0, whitenoise: 0, wind: 0.28, brown: 0 }
     },
     {
       label: 'Study Café Shield',
       mode: 'deep_focus',
       depth: 'subtle',
-      mix: { waves: 0, rain: 0.35, cafe: 0.52, whitenoise: 0.22, wind: 0 }
+      mix: { waves: 0, rain: 0.35, cafe: 0.52, whitenoise: 0.22, wind: 0, brown: 0.12 }
     },
     {
       label: 'Theta Ocean Rest',
       mode: 'unwind',
       depth: 'subtle',
-      mix: { waves: 0.78, rain: 0, cafe: 0, whitenoise: 0, wind: 0.32 }
+      mix: { waves: 0.78, rain: 0, cafe: 0, whitenoise: 0, wind: 0.32, brown: 0.2 }
     }
   ];
 
@@ -95,13 +96,13 @@
       role="dialog"
       aria-modal="true"
       tabindex="-1"
-      aria-label="Cove Functional Neural Sound Engine"
+      aria-label="Cove Focus Sound Sanctuary"
       onclick={(e) => e.stopPropagation()}
     >
       <!-- Header -->
-      <header class="ns-head">
+      <div class="ns-head">
         <div>
-          <span class="ns-eyebrow">Procedural Neural Audio · No audio files</span>
+          <span class="ns-eyebrow">Procedural Focus Audio · No audio files</span>
           <h2>Sound Sanctuary</h2>
         </div>
 
@@ -127,7 +128,7 @@
             <Icon name="x" size={16} />
           </button>
         </div>
-      </header>
+      </div>
 
       <!-- Hero Neural Player Stage -->
       <div class="ns-hero" class:playing={cove.audioPlaying}>
@@ -135,7 +136,7 @@
           type="button"
           class="ns-play-orb"
           onclick={() => cove.toggleAudioPlayback()}
-          aria-label={cove.audioPlaying ? 'Pause neural audio' : 'Play neural audio'}
+          aria-label={cove.audioPlaying ? 'Pause focus sound' : 'Play focus sound'}
         >
           <Icon name={cove.audioPlaying ? 'pause' : 'play'} size={20} />
         </button>
@@ -173,7 +174,7 @@
         </div>
       </div>
 
-      <!-- 4 Brain.fm-Inspired Functional Mental States -->
+      <!-- Four focus sound modes -->
       <div class="mode-grid">
         {#each MODE_LIST as m (m.id)}
           {@const selected = cove.settings.focus.neuralMode === m.id && cove.audioPlaying}
@@ -194,10 +195,10 @@
         {/each}
       </div>
 
-      <!-- Neural Phase-Locking Effect Depth & Acoustic Intelligence Row -->
+      <!-- Pulse Modulation Depth & Acoustic Intelligence Row -->
       <div class="effect-bar">
         <div class="eff-left">
-          <span class="eff-label">Neural Effect</span>
+          <span class="eff-label">Modulation</span>
           <div class="depth-seg">
             <button
               type="button"
@@ -252,7 +253,7 @@
         </div>
       </div>
 
-      <!-- 1-Tap Curated Neural Scenes -->
+      <!-- 1-Tap Curated Sound Scenes -->
       <div class="scene-pills">
         {#each CURATED_SCENES as sc (sc.label)}
           <button type="button" class="sc-pill" onclick={() => applyScene(sc)}>
@@ -578,7 +579,7 @@
     color: var(--text-muted);
   }
   .depth-seg button.active {
-    background: var(--accent);
+    background: color-mix(in srgb, var(--accent) 68%, #0b1226);
     color: var(--accent-ink);
   }
 

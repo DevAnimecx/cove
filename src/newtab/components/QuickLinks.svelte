@@ -15,9 +15,15 @@
   let contextMenu = $state<{ x: number; y: number; item: QuickLinkItem } | null>(null);
   let draggedLinkId = $state<string | null>(null);
 
+  $effect(() => {
+    // Room switches reset the Quick Access view to that room's automatic set.
+    cove.settings.activeRoomId;
+    selectedGroupId = 'auto';
+  });
+
   const sortedGroups = $derived.by(() => {
     const ctx = cove.activeContext;
-    return [...cove.quickLinkGroups].sort((a, b) => {
+    return [...cove.roomQuickLinkGroups].sort((a, b) => {
       const aMatch = a.context === ctx ? 0 : a.context === 'both' ? 1 : 2;
       const bMatch = b.context === ctx ? 0 : b.context === 'both' ? 1 : 2;
       return aMatch - bMatch;
@@ -26,15 +32,20 @@
 
   const displayedRanked = $derived.by(() => {
     let pool = cove.quickLinks;
+    const allowedGroupIds = new Set(sortedGroups.map((g) => g.id));
     if (selectedGroupId === 'auto') {
       const matchingGroups = new Set(
-        cove.quickLinkGroups
+        sortedGroups
           .filter((g) => g.context === cove.activeContext || g.context === 'both')
           .map((g) => g.id)
       );
       pool = cove.quickLinks.filter((q) => matchingGroups.has(q.groupId));
     } else if (selectedGroupId !== 'all') {
-      pool = cove.quickLinks.filter((q) => q.groupId === selectedGroupId);
+      pool = cove.quickLinks.filter(
+        (q) => q.groupId === selectedGroupId && allowedGroupIds.has(q.groupId)
+      );
+    } else {
+      pool = cove.quickLinks.filter((q) => allowedGroupIds.has(q.groupId));
     }
     return cove.getRankedQuickLinks(pool);
   });
@@ -53,7 +64,7 @@
     const targetGroup =
       selectedGroupId !== 'auto' && selectedGroupId !== 'all'
         ? selectedGroupId
-        : sortedGroups[0]?.id || 'grp-work';
+        : sortedGroups[0]?.id || cove.quickLinkGroups[0]?.id || 'grp-work';
     cove.addQuickLink({
       title: newTitle.trim() || prettyName,
       url,

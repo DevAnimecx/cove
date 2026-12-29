@@ -138,6 +138,20 @@
       <Icon name="target" size={13} />
       <span>Focus</span>
     </button>
+
+    <button
+      type="button"
+      class="island-tab room-tab hide-xs"
+      onclick={() => {
+        if (cove.settings.rooms.length > 1) void cove.cycleRoom(1);
+        else cove.openSettings('rooms');
+      }}
+      title={`Active Room: ${cove.activeRoom.name} · Click or press R to switch · Manage in Settings → Rooms`}
+      aria-label={`Active Room: ${cove.activeRoom.name}. Switch Room`}
+    >
+      <Icon name="room" size={13} />
+      <span class="room-tab-name">{cove.activeRoom.name}</span>
+    </button>
   </nav>
 
   <!-- Top-right Clean Capsules: 1-Click Dark/Light/4K + Focus Sound + Utility -->
@@ -173,7 +187,7 @@
       </button>
     </div>
 
-    <!-- Brain.fm-Style 1-Click Play + Sound Sanctuary Split Capsule -->
+    <!-- 1-Click Play + Sound Sanctuary Split Capsule -->
     <div class="neural-audio-capsule" class:playing={cove.audioPlaying}>
       <button
         type="button"
@@ -270,10 +284,9 @@
     transition: opacity var(--dur-calm) var(--ease-calm);
   }
 
+  /* Whisper mode keeps chrome at full contrast: dimming the whole header with
+     opacity pushes every label below readable contrast ratios. */
   .floating-corners.whisper {
-    opacity: 0.22;
-  }
-  .floating-corners.whisper:hover {
     opacity: 1;
   }
 
@@ -422,6 +435,23 @@
   .island-tab:hover {
     color: var(--text-primary);
     background: var(--surface-hover);
+  }
+
+  .room-tab {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    max-width: 150px;
+  }
+
+  .room-tab:hover {
+    background: color-mix(in oklch, var(--accent) 24%, transparent);
+    color: var(--accent-text);
+  }
+
+  .room-tab-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .island-tab.active {

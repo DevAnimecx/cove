@@ -99,17 +99,17 @@
       role="dialog"
       aria-modal="true"
       tabindex="-1"
-      aria-label="Cove Self-Learning Neural Inspector"
+      aria-label="Cove Smart Engine Inspector"
       onclick={(e) => e.stopPropagation()}
     >
-      <header class="sm-header">
+      <div class="sm-header">
         <div class="sm-brand">
           <div class="sm-badge-icon">
             <Icon name="sparkle" size={18} />
           </div>
           <div>
             <div class="sm-title-row">
-              <h2>Autonomous CSE v4 Inspector</h2>
+              <h2>Smart Engine Inspector</h2>
               <span class="stage-pill">
                 {cove.settings.smartEngine.autonomyMode === 'autonomous'
                   ? 'Full Autonomous'
@@ -119,7 +119,7 @@
               </span>
             </div>
             <p class="sm-sub">
-              2nd-Order Markov Chains + 14d Recency Decay · {cove.smartMemory.totalSignals} local signals · 0 cloud calls
+              On-device workflow chains + 14-day recency decay · {cove.smartMemory.totalSignals} local signals · 0 cloud calls
             </p>
           </div>
         </div>
@@ -140,7 +140,7 @@
             <Icon name="x" size={16} />
           </button>
         </div>
-      </header>
+      </div>
 
       <!-- 5-Stage Evolution Stepper -->
       <div class="stage-stepper">
@@ -168,7 +168,7 @@
         </button>
       </nav>
 
-      <div class="sm-body">
+      <div class="sm-body" tabindex="0" role="region" aria-label="Smart Engine details">
         {#if activeTab === 'overview'}
           <div class="insights-row">
             {#each cove.learnedInsights as ins (ins.id)}
