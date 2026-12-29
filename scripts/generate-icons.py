@@ -131,8 +131,8 @@ def sample_icon(nx: float, ny: float):
     return (int(round(r)), int(round(g)), int(round(b)), int(round(alpha * 255)))
 
 
-def render_icon(size: int) -> bytes:
-    ss = 4 if size <= 48 else 3
+def render_icon(size: int, ss_override: int | None = None) -> bytes:
+    ss = ss_override if ss_override else (4 if size <= 48 else 3)
     out = bytearray(size * size * 4)
     idx = 0
     for y in range(size):
@@ -163,12 +163,87 @@ def render_icon(size: int) -> bytes:
     return bytes(out)
 
 
+def bezier_points(x0, y0, x1, y1, x2, y2, size, steps=64):
+    pts = []
+    for i in range(steps + 1):
+        t = i / steps
+        mt = 1.0 - t
+        nx = mt * mt * x0 + 2 * mt * t * x1 + t * t * x2
+        ny = mt * mt * y0 + 2 * mt * t * y1 + t * t * y2
+        pts.append(((nx + 1.0) * 0.5 * size, (ny + 1.0) * 0.5 * size))
+    return pts
+
+
+def render_icon_pil(size: int, path: str) -> bool:
+    """Renders a large icon with Pillow (4x supersampling) when it is installed."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return False
+
+    ss = 4
+    big = size * ss
+    image = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+
+    # Vertical harbor gradient (#22253d -> #181a2e), built from a 1px strip.
+    strip = Image.new("RGBA", (1, big))
+    strip.putdata(
+        [
+            (
+                int(round(34 * (1 - y / (big - 1)) + 24 * (y / (big - 1)))),
+                int(round(37 * (1 - y / (big - 1)) + 26 * (y / (big - 1)))),
+                int(round(61 * (1 - y / (big - 1)) + 46 * (y / (big - 1)))),
+                255,
+            )
+            for y in range(big)
+        ]
+    )
+    gradient = strip.resize((big, big))
+
+    inset = 0.05 * big
+    radius = 0.12 * big
+    mask = Image.new("L", (big, big), 0)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        [inset, inset, big - inset, big - inset], radius=radius, fill=255
+    )
+    image.paste(gradient, (0, 0), mask)
+
+    def draw_stroked(points, color, width):
+        layer = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(layer)
+        draw.line(points, fill=color, width=width, joint="curve")
+        cap = width / 2.0
+        for x, y in (points[0], points[-1]):
+            draw.ellipse([x - cap, y - cap, x + cap, y + cap], fill=color)
+        image.alpha_composite(layer)
+
+    horizon = bezier_points(-0.30, 0.04, 0.0, 0.14, 0.30, 0.04, big, steps=32)
+    draw_stroked(horizon, (95, 158, 160, int(255 * 0.72)), max(1, int(round(0.062 * big))))
+    left = bezier_points(-0.56, -0.26, -0.52, 0.38, 0.0, 0.48, big)
+    right = bezier_points(0.56, -0.26, 0.52, 0.38, 0.0, 0.48, big)
+    for curve in (left, right):
+        draw_stroked(curve, (114, 179, 181, 255), max(1, int(round(0.095 * big))))
+
+    image.resize((size, size), Image.LANCZOS).save(path)
+    return True
+
+
 def main():
     out_dir = os.path.join(os.path.dirname(__file__), "..", "public", "icons")
     os.makedirs(out_dir, exist_ok=True)
     for sz in (16, 32, 48, 128):
         path = os.path.join(out_dir, f"icon{sz}.png")
         write_png(path, sz, sz, render_icon(sz))
+        print(f"Generated {path}")
+
+    # Everywhere PWA icons live outside public/ so extension archives stay clean.
+    pwa_dir = os.path.join(os.path.dirname(__file__), "..", "everywhere", "public", "icons")
+    os.makedirs(pwa_dir, exist_ok=True)
+    for sz in (192, 512):
+        path = os.path.join(pwa_dir, f"icon{sz}.png")
+        if not render_icon_pil(sz, path):
+            print(f"Pillow not available; falling back to stdlib renderer for {sz}px")
+            write_png(path, sz, sz, render_icon(sz, ss_override=1))
         print(f"Generated {path}")
 
     svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">

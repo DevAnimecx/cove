@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 430" width="1200" height="430" role="img" aria-labelledby="archTitle archDesc">
-  <title id="archTitle">Cove v0.1.1 Local-First System Architecture</title>
+  <title id="archTitle">Cove v0.1.3 Local-First System Architecture</title>
   <desc id="archDesc">Six-module architecture showing synchronous pre-paint theme application, Svelte 5 spatial stages, Cove Discover with 11 curated feeds plus 3 keyless APIs, local IndexedDB caching, an on-device second-order Markov layer, and a procedural Web Audio synthesizer inside a strict Manifest V3 privacy boundary.</desc>
   <defs>
     <linearGradient id="archBg" x1="0" y1="0" x2="1" y2="1">
@@ -31,9 +31,9 @@
   <g transform="translate(422, 98)">
     <rect width="356" height="112" rx="14" fill="#0D182E" stroke="url(#nodeBorder)" stroke-width="1.2"/>
     <text x="20" y="28" fill="#60A5FA" font-family="ui-monospace, monospace" font-size="11" font-weight="700">02 · FINE-GRAINED REACTIVE UI</text>
-    <text x="20" y="52" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="15.5" font-weight="700">Svelte 5 Runes + 4 Spatial Stages</text>
-    <text x="20" y="74" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12.5">Zero Virtual-DOM overhead. Keys 1–4 switch Bento,</text>
-    <text x="20" y="92" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12.5">Ambient Home, Focus Sanctuary &amp; 4K Stillness.</text>
+    <text x="20" y="52" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="15.5" font-weight="700">Svelte 5 Runes + 5 Spatial Stages</text>
+    <text x="20" y="74" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12.5">Zero Virtual-DOM overhead. Keys 1–5 switch Bento,</text>
+    <text x="20" y="92" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12.5">Ambient, Focus, Stillness &amp; Stillwater.</text>
   </g>
 
   <g transform="translate(804, 98)">
@@ -56,14 +56,14 @@
   <g transform="translate(422, 228)">
     <rect width="356" height="112" rx="14" fill="#0D182E" stroke="url(#nodeBorder)" stroke-width="1.2"/>
     <text x="20" y="28" fill="#FBBF24" font-family="ui-monospace, monospace" font-size="11" font-weight="700">05 · ON-DEVICE WORKFLOW MEMORY</text>
-    <text x="20" y="52" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="15.5" font-weight="700">Autonomous CSE v4 (2nd-Order Markov)</text>
+    <text x="20" y="52" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="15.5" font-weight="700">Smart Engine v4 (2nd-Order Markov)</text>
     <text x="20" y="74" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12.5">14-day recency half-life decay + circadian scene</text>
     <text x="20" y="92" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12.5">harmony in Whisper Mode (inspectable via ⌘J).</text>
   </g>
 
   <g transform="translate(804, 228)">
     <rect width="356" height="112" rx="14" fill="#0D182E" stroke="url(#nodeBorder)" stroke-width="1.2"/>
-    <text x="20" y="28" fill="#A78BFA" font-family="ui-monospace, monospace" font-size="11" font-weight="700">06 · PROCEDURAL NEURAL AUDIO</text>
+    <text x="20" y="28" fill="#A78BFA" font-family="ui-monospace, monospace" font-size="11" font-weight="700">06 · PROCEDURAL FOCUS SOUND</text>
     <text x="20" y="52" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="15.5" font-weight="700">Web Audio DSP (no audio files)</text>
     <text x="20" y="74" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12.5">Real-time 16 Hz Beta, 10.5 Hz Alpha, 8.5 Hz Calm,</text>
     <text x="20" y="92" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12.5">5.5 Hz Theta + speech-band shaping filter.</text>
