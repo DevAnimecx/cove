@@ -5,8 +5,10 @@ import type {
   QuickLinkGroup,
   QuickLinkItem,
   ReadLaterItem,
+  RoomConfig,
   RssFeedSource,
-  TabSession
+  TabSession,
+  WorldConfig
 } from './types';
 
 export interface CuratedScene {
@@ -124,6 +126,122 @@ export const CURATED_WALLPAPERS: CuratedScene[] = [
   }
 ];
 
+/** Maximum number of user-captured Worlds kept on top of the built-in starters. */
+export const MAX_CUSTOM_WORLDS = 12;
+
+/**
+ * Five built-in Worlds: local scene + optics presets that apply to the active
+ * Room. They reference bundled wallpapers or the CSS cloud sky only, never a
+ * remote image. One is the default Cloud Sanctuary look.
+ */
+export const DEFAULT_WORLDS: WorldConfig[] = [
+  {
+    id: 'world-cloud-sanctuary',
+    name: 'Cloud Sanctuary',
+    subtitle: 'Cobalt cloud orb with softened glass',
+    builtIn: true,
+    preset: 'cobalt',
+    background: {
+      type: 'cloud',
+      solidColor: '#070b16',
+      gradientId: 'sheltered-cove',
+      curatedIndex: 1,
+      fit: 'cover',
+      dim: 0.2,
+      blur: 0,
+      brightness: 1.0,
+      contrast: 1.02,
+      vignette: 0.22,
+      autoBrightness: true,
+      chameleonAccent: false
+    }
+  },
+  {
+    id: 'world-still-horizon',
+    name: 'Still Horizon',
+    subtitle: 'Pastel sea glass with chameleon accents',
+    builtIn: true,
+    preset: 'harbor',
+    background: {
+      type: 'wallpaper',
+      solidColor: '#101a26',
+      gradientId: 'pastel-horizon',
+      curatedIndex: 7,
+      fit: 'cover',
+      dim: 0.18,
+      blur: 0,
+      brightness: 1.0,
+      contrast: 1.02,
+      vignette: 0.16,
+      autoBrightness: true,
+      chameleonAccent: true
+    }
+  },
+  {
+    id: 'world-aurora-fjord',
+    name: 'Aurora Fjord',
+    subtitle: 'Eye-safe indigo & seafoam for late sessions',
+    builtIn: true,
+    preset: 'dusk',
+    background: {
+      type: 'wallpaper',
+      solidColor: '#121626',
+      gradientId: 'midnight-fjord',
+      curatedIndex: 5,
+      fit: 'cover',
+      dim: 0.3,
+      blur: 0,
+      brightness: 0.92,
+      contrast: 1.04,
+      vignette: 0.3,
+      autoBrightness: true,
+      chameleonAccent: true
+    }
+  },
+  {
+    id: 'world-kyoto-rain',
+    name: 'Kyoto Rain',
+    subtitle: 'Cedar mist & emerald moss for focused work',
+    builtIn: true,
+    preset: 'nordic',
+    background: {
+      type: 'wallpaper',
+      solidColor: '#111a17',
+      gradientId: 'zen-garden',
+      curatedIndex: 6,
+      fit: 'cover',
+      dim: 0.28,
+      blur: 0,
+      brightness: 0.96,
+      contrast: 1.02,
+      vignette: 0.26,
+      autoBrightness: true,
+      chameleonAccent: false
+    }
+  },
+  {
+    id: 'world-twilight-cafe',
+    name: 'Twilight Café',
+    subtitle: 'Amber storefront glow in evening rain',
+    builtIn: true,
+    preset: 'cedar',
+    background: {
+      type: 'wallpaper',
+      solidColor: '#181a2c',
+      gradientId: 'twilight-cafe',
+      curatedIndex: 3,
+      fit: 'cover',
+      dim: 0.34,
+      blur: 0,
+      brightness: 0.94,
+      contrast: 1.03,
+      vignette: 0.32,
+      autoBrightness: true,
+      chameleonAccent: true
+    }
+  }
+];
+
 function detectDefaultTempUnit(): 'C' | 'F' {
   try {
     const lang = navigator.language || 'en-US';
@@ -165,7 +283,7 @@ function detectLocationFromTimezone(): { city: string; latitude: number; longitu
 export function createDefaultSettings(): CoveSettings {
   const initialLoc = detectLocationFromTimezone();
   return {
-    version: 8,
+    version: 11,
     onboardingDismissed: false,
     userName: '',
     language: 'en',
@@ -181,6 +299,7 @@ export function createDefaultSettings(): CoveSettings {
     showHeroHeader: true,
     gridCols: 4,
     gridRows: 2,
+    layoutDensity: 'balanced',
     quickLinkCols: 4,
     quickLinkTileSize: 'M',
     staleHoursThreshold: 2,
@@ -259,7 +378,8 @@ export function createDefaultSettings(): CoveSettings {
         rain: 0,
         cafe: 0,
         whitenoise: 0,
-        wind: 0
+        wind: 0,
+        brown: 0
       },
       neuralMode: 'off',
       neuralDepth: 'balanced',
@@ -269,7 +389,18 @@ export function createDefaultSettings(): CoveSettings {
       lastCompletedDate: '',
       completedSessionsToday: 0,
       totalFocusMinutes: 0,
-      history: []
+      history: [],
+      dismissedSoundKey: ''
+    },
+    reader: {
+      fontMode: 'serif',
+      fontScale: 'md',
+      paperTone: 'glass'
+    },
+    mind: {
+      enabled: false,
+      endpoint: '',
+      model: ''
     },
     searchEngines: [
       {
@@ -338,7 +469,7 @@ export function createDefaultSettings(): CoveSettings {
         shortLabel: 'W',
         bang: '!w',
         aliases: ['!wiki', '!wikipedia'],
-        domain: 'wikipedia.org',
+        domain: 'en.wikipedia.org',
         urlTemplate: 'https://en.wikipedia.org/w/index.php?search={q}',
         enabled: false
       }
@@ -360,11 +491,106 @@ export function createDefaultSettings(): CoveSettings {
         visible: false,
         order: 9,
         iframeTitle: 'Web Embed',
-        iframeUrl: 'https://example.org'
+        iframeUrl: 'https://example.org/'
       }
-    ]
+    ],
+    activeRoomId: 'room-plan',
+    rooms: structuredClone(DEFAULT_ROOMS),
+    worlds: structuredClone(DEFAULT_WORLDS)
   };
 }
+
+/**
+ * Three calm starter Rooms. "Plan" mirrors the classic dashboard defaults so
+ * first boot is unchanged; Read and Write are practical starting points that
+ * can be renamed, retuned, or removed locally.
+ */
+export const DEFAULT_ROOMS: RoomConfig[] = [
+  {
+    id: 'room-plan',
+    name: 'Plan',
+    widgetVisibility: {
+      quicklinks: true,
+      focus: true,
+      notes: true,
+      triage: true,
+      readlater: true,
+      rss: true,
+      weather: false,
+      clock: false,
+      countdown: false,
+      iframe: false
+    },
+    quickLinkGroupIds: ['grp-work', 'grp-dev', 'grp-personal', 'grp-reading'],
+    atmosphere: {
+      preset: 'cobalt',
+      backgroundType: 'cloud',
+      sceneIndex: 1,
+      gradientId: 'sheltered-cove',
+      solidColor: '#070b16'
+    },
+    sound: {
+      soundMix: { waves: 0, rain: 0, cafe: 0, whitenoise: 0, wind: 0, brown: 0 },
+      neuralMode: 'off'
+    }
+  },
+  {
+    id: 'room-read',
+    name: 'Read',
+    widgetVisibility: {
+      quicklinks: true,
+      focus: false,
+      notes: false,
+      triage: false,
+      readlater: true,
+      rss: true,
+      weather: false,
+      clock: false,
+      countdown: false,
+      iframe: false
+    },
+    quickLinkGroupIds: ['grp-reading'],
+    atmosphere: {
+      preset: 'harbor',
+      backgroundType: 'wallpaper',
+      sceneIndex: 7,
+      gradientId: 'pastel-horizon',
+      solidColor: '#101a26'
+    },
+    sound: {
+      soundMix: { waves: 0, rain: 0.22, cafe: 0, whitenoise: 0, wind: 0.18, brown: 0 },
+      neuralMode: 'calm_read'
+    }
+  },
+  {
+    id: 'room-write',
+    name: 'Write',
+    widgetVisibility: {
+      quicklinks: true,
+      focus: true,
+      notes: true,
+      triage: false,
+      readlater: false,
+      rss: false,
+      weather: false,
+      clock: false,
+      countdown: false,
+      iframe: false
+    },
+    quickLinkGroupIds: ['grp-work', 'grp-dev'],
+    atmosphere: {
+      preset: 'nordic',
+      backgroundType: 'wallpaper',
+      sceneIndex: 6,
+      gradientId: 'zen-garden',
+      solidColor: '#111a17'
+    },
+    sound: {
+      soundMix: { waves: 0, rain: 0.34, cafe: 0.12, whitenoise: 0, wind: 0, brown: 0 },
+      neuralMode: 'creative_flow'
+    }
+  }
+];
 
 export const DEFAULT_QUICKLINK_GROUPS: QuickLinkGroup[] = [
   { id: 'grp-work', name: 'Work', context: 'work' },
