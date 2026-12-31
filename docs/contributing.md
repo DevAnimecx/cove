@@ -119,7 +119,7 @@ feat(discover): add source mute
 fix(reader): keep figure captions
 docs(privacy): list new endpoint
 test(validation): reject credential URLs
-chore(release): rebuild v0.1.3 artifacts
+chore(release): rebuild v1.0.0 artifacts
 ```
 
 One logical change per commit. Do not mix a refactor with a behaviour change. Do not commit generated artifacts and source changes in the same commit unless the release process requires it.

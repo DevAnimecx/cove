@@ -4,7 +4,7 @@ Cove sits at the intersection of a new tab, a reading app, and a focus tool. Thi
 
 ## At a glance
 
-| | Cove (current main; `v0.1.3` is the last tagged release) | Default browser new tab | Wallpaper/dashboard extension | Cloud RSS reader | Dedicated focus app |
+| | Cove 1.0.0 “Horizon” — 2027 Edition | Default browser new tab | Wallpaper/dashboard extension | Cloud RSS reader | Dedicated focus app |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Primary job | Calm workspace + reading + focus | Search and content portal | Wallpaper and widgets | Feed inbox | Timer and sound |
 | Account required | No | No | Usually no | Usually yes | Usually yes |
@@ -43,7 +43,7 @@ The sound engine synthesizes pads and textures with Web Audio. There are no samp
 
 ### 5. Honest smallness
 
-The split code budgets cap the initial new-tab path at 140 KB gzipped, each lazy surface at 45 KB, the Everywhere entry at 45 KB, the background worker at 10 KB, and total runtime at 320 KB. On the current `main` build (Horizon M8, unreleased after `v0.1.3`) the measured build is 139.3 KB initial, 41.6 KB for the Everywhere entry, and 289.2 KB total runtime including Everywhere. The full archive is larger because wallpapers and fonts are bundled. Cove does not claim to be the smallest extension on earth; it claims to keep its runtime code deliberately constrained.
+The split code budgets cap the initial new-tab path at 140 KB gzipped, each lazy surface at 45 KB, the Everywhere entry at 45 KB, the background worker at 10 KB, and total runtime at 320 KB. On the released v1.0.0 build the measured build is 139.3 KB initial, 30.0 KB for the largest lazy surface, 41.6 KB for the Everywhere entry, and 289.2 KB total runtime including Everywhere. The full archive is larger because wallpapers and fonts are bundled. Cove does not claim to be the smallest extension on earth; it claims to keep its runtime code deliberately constrained.
 
 ## Where Cove is weaker
 
@@ -55,7 +55,7 @@ The split code budgets cap the initial new-tab path at 140 KB gzipped, each lazy
 | Audio library | Four synthesized modes and six textures | A produced music or ambient library |
 | AI assistant | Optional bring-your-own-endpoint Cove Mind (off by default, three tasks) | Integrated assistants with bundled models |
 | Team collaboration | None | Shared workspace tools |
-| Store distribution | Manual install in `v0.1.3` and current `main` | Products with store listings |
+| Store distribution | Manual install only in 1.0.0 ([install wizard](https://devanimecx.github.io/cove/install/)) | Products with store listings |
 | Accessibility certification | No formal WCAG audit (automated axe checks only) | Audited productivity software |
 | Language coverage | Five locales, partial copy | Fully localized products |
 

@@ -33,8 +33,10 @@ This runbook assumes the repository already exists on GitHub and is empty (or sa
    npm run build
    npm run test:core
    npm run budget
+   npm run test:site
    npm run test:e2e
    npm run verify
+   npm run build:site
    ```
 
 5. Confirm no local-only or secret files are tracked:
@@ -89,13 +91,13 @@ On GitHub, confirm:
 After the push is green:
 
 ```bash
-git tag -a v0.1.3 -m "Cove v0.1.3"
-git push origin v0.1.3
+git tag -a v1.0.0 -m "Cove 1.0.0 Horizon - 2027 Edition"
+git push origin v1.0.0
 ```
 
-The tag starts the release job in `.github/workflows/ci-release.yml`. It publishes the verified Chrome ZIP, Firefox ZIP, checksums, and release manifest.
+The tag starts the release job in `.github/workflows/ci-release.yml`. It publishes the verified Chrome ZIP, Firefox ZIP, source ZIP, checksums, and release manifest. Pushing `main` also triggers `.github/workflows/pages.yml`, which builds and deploys the static website to GitHub Pages at <https://devanimecx.github.io/cove/> (enable Pages with **Source: GitHub Actions** once in repository settings).
 
-If the workflow does not attach the source ZIP, add `releases/cove-github-source-v0.1.3.zip` manually to the release.
+If the workflow does not attach the source ZIP, add `releases/cove-github-source-v1.0.0.zip` manually to the release.
 
 ## If CI fails
 
@@ -123,16 +125,16 @@ You are working in the Cove repository at C:\Users\india\Downloads\Cove\cove.
 Goal: publish the finished, verified project to https://github.com/DevAnimecx/cove without losing local work.
 
 Steps:
-1. Run `git status --short` and `git log --oneline -5`. Report the branch, the number of commits, and any uncommitted files.
+2. Run `git status --short` and `git log --oneline -5`. Report the branch, the number of commits, and any uncommitted files.
 2. Do not delete or overwrite user changes. If there are uncommitted changes, inspect them and commit them with a Conventional Commit message that describes the real work.
-3. Run the release gates: `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, `npm run test:core`, `npm run budget`, `npm run test:e2e`, `npm run verify` (or `npm run release:check`, the non-visual chain). If any command fails, stop and report the exact errors. Do not claim success without the command output.
+3. Run the release gates: `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, `npm run test:core`, `npm run budget`, `npm run test:site`, `npm run test:e2e`, `npm run verify`, `npm run build:site` (or `npm run release:check` for the non-visual chain, then `npm run build:site`). If any command fails, stop and report the exact errors. Do not claim success without the command output.
 4. Confirm `package.json` version, `public/manifest.json`, `manifest.json`, and `manifest.firefox.json` agree. Run `npm run sync:version` if they do not.
 5. Confirm `README.md`, `docs/`, `llms.txt`, `humans.txt`, `.well-known/security.txt`, and `assets/seo/structured-data.json` exist.
 6. Add the remote if needed:
    `git remote add origin https://github.com/DevAnimecx/cove.git`
    If origin exists, run `git remote set-url origin https://github.com/DevAnimecx/cove.git`.
 7. Push `main`: `git push -u origin main`.
-8. Push the release tag only if the version is final: `git tag -a v0.1.3 -m "Cove v0.1.3"` then `git push origin v0.1.3`.
+8. Push the release tag only if the version is final: `git tag -a v1.0.0 -m "Cove 1.0.0 Horizon - 2027 Edition"` then `git push origin v1.0.0`.
 9. Report the remote URL, branch, latest commit hash, push result, and the GitHub Actions run URL. If the push fails because the remote is non-empty, stop and ask before force-pushing.
 10. Do not claim the repository is live, the release is published, or CI is green unless you verified it.
 
@@ -144,8 +146,9 @@ Constraints:
 
 ## After the push
 
-- Set About, topics, and social preview using [Repo metadata](repo-metadata.md).
-- Verify the release assets and checksums.
+- Set About, topics, Website (`https://devanimecx.github.io/cove/`), and social preview using [Repo metadata](repo-metadata.md).
+- Enable GitHub Pages with **Source: GitHub Actions** so `.github/workflows/pages.yml` can deploy the site.
+- Verify the release assets, checksums, and the live website pages/downloads.
 - Pin the start-here issue.
 - Enable Discussions.
 - Run a clean install from the GitHub release ZIP.

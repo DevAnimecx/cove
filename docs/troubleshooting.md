@@ -17,7 +17,7 @@ Start with the release version and browser. Most install problems are caused by 
 2. Choose **Load Temporary Add-on** and select `manifest.json` inside the unzipped Firefox package.
 3. Temporary add-ons disappear when the browser closes. For a persistent install, use Firefox Developer Edition/Nightly and **Install Add-on From File**.
 
-Cove is not on a store in `v0.1.3` (the last tagged release) or in the unreleased `main` build. Do not install a store listing claiming to be Cove.
+Cove 1.0.0 is manual install only and is not on the Chrome Web Store or Firefox Add-ons. Use the [website install wizard](https://devanimecx.github.io/cove/install/) or the official [GitHub Releases](https://github.com/DevAnimecx/cove/releases). Do not install a store listing claiming to be Cove.
 
 ## The new tab did not change
 

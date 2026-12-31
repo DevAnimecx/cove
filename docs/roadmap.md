@@ -1,6 +1,6 @@
 # Roadmap
 
-Cove is pre-1.0. The roadmap is a set of priorities, not a promise of dates. Items move when the work is ready and the release gates pass.
+Cove 1.0.0 “Horizon” — 2027 Edition is released (tag `v1.0.0`, released 2026-12-29). The roadmap is a set of priorities, not a promise of dates. Items move when the work is ready and the release gates pass.
 
 ## Guiding constraints
 
@@ -11,9 +11,9 @@ Cove is pre-1.0. The roadmap is a set of priorities, not a promise of dates. Ite
 5. Ship accessibility and privacy improvements before growth features.
 6. Keep AI optional and off by default: any future AI feature must use a provider the user chooses, confirm before writes, and treat web content as untrusted.
 
-## Active program: Cove 1.0 "Horizon"
+## Shipped in Cove 1.0 “Horizon” (2027 Edition)
 
-Cove 1.0 turns the new tab into a calm operating layer for the browser, shipped phase by phase behind the same release gates. Primary surfaces: Home (Stillwater, Rooms, Layout 2.0), Read (Discover, Library, Reader), Studio (Atelier, Gallery, Worlds), Focus, Sidekick, and Everywhere (an installable PWA companion, not a mobile new-tab override).
+Cove 1.0 turns the new tab into a calm operating layer for the browser, shipped phase by phase behind the same release gates and released on 2026-12-29 alongside the 2027 Edition website. Primary surfaces: Home (Stillwater, Rooms, Layout 2.0), Read (Discover, Library, Reader), Studio (Atelier, Gallery, Worlds), Focus, Sidekick, and Everywhere (an installable PWA companion, not a mobile new-tab override).
 
 - [x] M0 - Platform reset: split budgets and lazy surfaces, schema migrations, permissions pruned to what the code calls, Playwright smoke/axe/visual harness, and a PWA/Everywhere feasibility spike.
 - [x] M1 - Stillwater: reduced-chrome calm home (`5`), Rooms (starter Plan/Read/Write contexts capturing visible cards, Quick Access groups, atmosphere, sound mix, and sound mode; create/rename/tune/delete up to 12; cycle with `r`), Layout 2.0 (explicit column/row spans plus Airy/Balanced/Compact density, keyboard edit dock), schema v9 migrations, 11-section Settings Studio, and M1 E2E + visual baselines.
@@ -25,7 +25,7 @@ Cove 1.0 turns the new tab into a calm operating layer for the browser, shipped 
 - [x] M7 - Edition, Library & Reader + optional Cove Mind: lazy Library merges Read Later with cached Discover articles, full-text search, local tags, unread filter, offline badges, standalone HTML export, print, and local removal; Reader adds serif/sans, Small/Medium/Large scale, and Glass/Paper/Night paper tone controls plus print and standalone HTML export; optional, off-by-default **Cove Mind** that talks only to a user-configured OpenAI-compatible chat-completions endpoint (HTTPS or loopback HTTP), keeps the API key in memory/session storage only, wraps source text as untrusted data, confirms before writing a note, and never ships a provider, model, or key. Settings schema v11, backup schema v8 (including Read Later tags), and 12 Settings sections (Cove Mind added). M6/M7 E2E and axe coverage.
 - [x] M8 - Passport, Everywhere & platform trust: first-run onboarding modal that explains network defaults with per-feature opt-outs, remembers dismissal, and can be replayed from Settings → General or the palette; separate installable offline **Cove Everywhere** PWA companion (`dist-everywhere/`, service worker precache, no network calls, accounts, sync, or extension APIs) for Read Later, Notes, Quick Capture, and JSON continuity; refreshed docs, privacy ledger, release artifacts, and split budgets (initial new-tab path, lazy surfaces, Everywhere entry, background worker, and total runtime). M6, Everywhere, and axe coverage.
 
-## Now: v0.1.x hardening
+## Now: 1.0.x hardening
 
 - [x] Cross-platform release packaging and checksums.
 - [x] Strict import validation for backups.
@@ -39,9 +39,9 @@ Cove 1.0 turns the new tab into a calm operating layer for the browser, shipped 
 - [ ] Extension install/load smoke in a real browser profile.
 - [ ] Fix any feed-specific extraction regressions reported by users.
 
-## Next: v0.2 store readiness
+## Next: 1.1 and store readiness
 
-- [ ] Chrome Web Store and Firefox Add-ons packaging review.
+- [ ] Chrome Web Store and Firefox Add-ons packaging review (Cove 1.0.0 is manual install only).
 - [ ] Privacy policy and permission justification pages suitable for store review.
 - [ ] Signed release artifacts and a documented verification path.
 - [x] First-run onboarding that explains network features and opt-outs.

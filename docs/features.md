@@ -1,6 +1,6 @@
 # Features
 
-Cove is one new tab with several layers: a workspace, a reading room, a focus stage, an optional adaptive engine, and an optional AI bridge. This page describes what each surface actually does in the current build (`v0.1.3` plus unreleased Horizon M1–M8 on `main`, settings schema v11, backup schema v8) and where the limits are. **Cove Everywhere**, a separate offline PWA companion, is built from the same repository; see [Everywhere](#cove-everywhere-horizon-m8-unreleased).
+Cove is one new tab with several layers: a workspace, a reading room, a focus stage, an optional adaptive engine, and an optional AI bridge. This page describes what each surface actually does in **Cove 1.0.0 “Horizon” — 2027 Edition** (released 2026-12-29; settings schema v11, backup schema v8, 12 Settings sections) and where the limits are. “2027 Edition” is a product edition label, not a future release date. **Cove Everywhere**, a separate offline PWA companion, is built from the same repository; see [Everywhere](#cove-everywhere).
 
 ## The new tab workspace
 
@@ -18,7 +18,7 @@ Press `1` to `5` outside an input to switch stages:
 
 `r` cycles through Rooms when more than one exists. Discover is a separate side-navigation view rather than a numbered stage.
 
-### Rooms (Horizon M1, unreleased)
+### Rooms
 
 Rooms are named local workspace contexts, stored in settings (current schema v11; Rooms arrived in v9 alongside Layout 2.0, Worlds in v10, and reader/Cove Mind/onboarding fields with the six-texture sound mix in v11). The three starter Rooms are **Plan** (the classic dashboard defaults), **Read** (Quick Access, Read Later, RSS; Harbor/pastel horizon; Calm Reading sound), and **Write** (Quick Access, Focus, Notes; work/dev groups; Nordic/zen garden; rain + café with Creative Flow mode).
 
@@ -36,7 +36,7 @@ The search field supports:
 
 `Cmd/Ctrl+K` opens the full command palette. It is the fastest path to tab operations, sessions, sound modes, layouts, Worlds, the Studio Gallery, Quick Capture, Sidekick, Focus Review, Library, optional Cove Mind, replaying the welcome tour, settings, and the smart engine.
 
-### Quick Capture (Horizon M4, unreleased)
+### Quick Capture
 
 Press `C` (outside an editable field), open **Tools** in the side dock and choose **Quick Capture**, choose **Open Quick Capture Inbox** in the command palette, or right-click a selection, page, or link and choose **Capture to Cove**. The lazy-loaded sheet creates local tasks, notes, and links without making a network request; right-click captures are queued in extension storage and drained into the inbox on the next new-tab load.
 
@@ -48,7 +48,7 @@ Press `C` (outside an editable field), open **Tools** in the side dock and choos
 - **Accessibility:** the dialog focuses the composer on open, traps Tab/Shift+Tab, closes with `Escape`, and returns focus to the dock's Tools button.
 - **Backup:** capture items travel in JSON backups (schema v8; introduced in v7) and are sanitized on import; older backups import cleanly with an empty inbox.
 
-### Sidekick (Horizon M5, unreleased)
+### Sidekick
 
 Press `S` outside an editable field, open **Tools** in the side dock and choose **Sidekick**, or choose **Open Sidekick** in the command palette. Sidekick is a lazy-loaded local briefing panel that restates what is already on this device:
 
@@ -71,7 +71,7 @@ The layout is responsive from narrow mobile widths to ultrawide displays. The gr
 
 Quick links are grouped by context: work, personal, or both. Each Room chooses which groups are visible. Time-aware mode can show the relevant group during work hours. Icons come from the tab, a custom image, a generated brand mark, or an optional favicon service.
 
-### Tab triage (Horizon M3, unreleased)
+### Tab triage
 
 The triage engine reads real browser tabs through the `tabs` permission and reads tab-group titles/colors and the current window through `tabGroups` and `windows`. It reports:
 
@@ -84,7 +84,7 @@ The triage engine reads real browser tabs through the `tabs` permission and read
 
 Actions include deduplicating, suspending stale tabs, muting audio tabs, grouping by domain, and a combined smart sweep. **Group by domain** works per window: it only groups ungrouped, non-pinned domains that have at least two HTTP(S) tabs in the same window, creates colored browser tab groups via `chrome.tabs.group` and `chrome.tabGroups.update` (with a deterministic color and the domain name as the group title), and leaves existing groups, pinned tabs, and single-domain tabs untouched. Grouped rows show a color dot and title. In the plain web preview, grouping updates the local workspace stream instead of browser groups. Triage filters are Open, Duplicates, Stale, Updates (shown when a tab has a parsed unread count), and Audio (always in the extension, or in the web preview when audio tabs exist); empty filters show a plain-language message. Estimates are labelled as estimates; Cove does not claim to read actual per-tab memory. Grouping uses `chrome.tabs.group` and best-effort `chrome.tabGroups.update`; if the browser lacks `tabs.group`, the action falls back to updating the local workspace stream (the same path as the plain web preview).
 
-### Sessions (Horizon M3, unreleased)
+### Sessions
 
 Save the current window as a named session (the default) or all windows, without closing anything. The Tab Sessions sheet is lazy-loaded and opens from the Bento tab widget, the side dock's Tools panel, or the command palette.
 
@@ -106,7 +106,7 @@ Save a page from the context menu, the toolbar command, the palette, or the read
 
 Metadata fetching can be disabled; it is on by default. Without it, Cove keeps the title and URL you saved; with it, Cove fetches the page to improve the summary and image.
 
-### Library and Reader typography (Horizon M7, unreleased)
+### Library and Reader typography
 
 **Library** is a lazy-loaded sheet (palette: **Open Library**) that merges saved Read Later items with Discover articles already cached in IndexedDB. It searches titles, domains, notes, tags, and stored article text with snippets, filters by tag or unread state, shows which entries have an offline copy, and can open an entry in Read Later or the Cove News reader. Entries can be exported as standalone sanitized HTML, printed, or removed locally after confirmation. Library never fetches.
 
@@ -146,7 +146,7 @@ Configurable work, short break, and long break durations, an intention field, se
 
 A domain list can be enforced during focus sessions, work hours, or both. Enforcement uses `declarativeNetRequest` rules that redirect matching main-frame requests to a local blocked page. A five-minute pause is available from that page. The blocker is a friction tool, not a security boundary; a user with extension access can disable it.
 
-### Focus Review and session notes (Horizon M6, unreleased)
+### Focus Review and session notes
 
 The lazy **Focus Review** sheet (palette: **Open Focus Review**) summarizes a rolling seven-day window that includes today: session count, focused minutes, active days, average session length, a per-day bar chart, and top intentions. Completed sessions without a saved intention are labelled **Deep Work**. Each completed session can be edited (intention and reflection note) or deleted with confirmation; **Repeat sprint** starts a new sprint from a past session. Focus history records keep an optional `note`, and the review is derived locally from those records — no new storage list and no network request.
 
@@ -154,7 +154,7 @@ The lazy **Focus Review** sheet (palette: **Open Focus Review**) summarizes a ro
 
 Six procedural textures can be blended: rain, café room tone, white/velvet noise, waves, pine wind, and **Deep Brown Noise** (`soundMix.brown`, default 0). No audio files are bundled. The mix is local and starts only after interaction.
 
-### Explainable sound suggestions (Horizon M6, unreleased)
+### Explainable sound suggestions
 
 Focus Sound can suggest a mode with a plain reason and basis (a completed break, recent session history, or time of day). The suggestion is shown in the Sound Sanctuary and can be dismissed; the dismissed key is stored in `settings.focus.dismissedSoundKey` so the same suggestion stays out of the way. No suggestion is sent anywhere.
 
@@ -183,17 +183,17 @@ Depth can be subtle, balanced, or high. A speech-band shaping filter gently redu
 
 The default is local. Unsplash is not contacted unless the user opts in.
 
-### Worlds and Studio Gallery (Horizon M2, unreleased)
+### Worlds and Studio Gallery
 
 **Worlds** are named local scene + optics presets. Five read-only starter Worlds ship — **Cloud Sanctuary**, **Still Horizon**, **Aurora Fjord**, **Kyoto Rain**, and **Twilight Café** — and up to 12 custom Worlds can capture the live accent preset, bundled scene, Cloud Sky, gradient, or solid canvas plus optics (fit, dim, blur, brightness, contrast, vignette, auto-brightness, chameleon accent). Local uploads are refused, and Worlds never store remote URLs. Applying a World updates the live backdrop and captures the active Room. In **Settings → Atelier & Worlds**, custom Worlds can be saved from the current look, renamed, recaptured from the live look, or removed after confirmation; starter Worlds are read-only. Worlds are stored in `settings.worlds` (introduced in schema v10; current schema v11), travel in JSON backups, and require no new permissions or network destinations.
 
 The **Studio Gallery** is a lazy-loaded sheet opened from the bottom micro-bar, the side dock's Tools panel, or the command palette. It combines Worlds chips (apply or save the current look inline), the eight bundled 4K scenes with local luminance badges, Brightness / Scrim Dim / Backdrop Blur sliders, Auto-Brightness Adapt and Chameleon Accent toggles, Frosted Light / Smoked Dark theme buttons, and a **Full Studio** handoff to Settings → Atelier & Worlds. `Esc` closes it and returns focus to the opener.
 
-## Welcome tour (Horizon M8, unreleased)
+## Welcome tour
 
 On a fresh install, **Welcome to Cove** opens before anything else and explains the network features with switches for Cove Discover & RSS headlines, Weather forecast, Read Later metadata fetch, Live search suggestions, and Site favicons. Dismissing it sets `settings.onboardingDismissed` and `cove:onboardingDismissed`; **Escape** dismisses it, Tab is trapped inside the dialog, and focus returns to the opener. **Replay welcome tour & network defaults** is available in Settings → General and the command palette, so the network choices can be revisited at any time.
 
-## Optional Cove Mind (Horizon M7, unreleased)
+## Optional Cove Mind
 
 **Cove Mind** is an optional, **off-by-default** AI bridge. Cove ships no provider, no model, and no API key. To use it, open the palette command **Open Cove Mind (optional AI)** (or the Mind section in Settings), enable it, and enter an OpenAI-compatible chat-completions endpoint and model. The endpoint must be HTTPS or loopback HTTP (`localhost`, `127.0.0.1`, `[::1]`), must not contain credentials, and is used exactly as entered.
 
@@ -205,7 +205,7 @@ On a fresh install, **Welcome to Cove** opens before anything else and explains 
 
 See [Privacy](privacy.md) and [Security](security.md) for the trust boundary.
 
-## Cove Everywhere (Horizon M8, unreleased)
+## Cove Everywhere
 
 Cove Everywhere is a separate installable **PWA companion** built to `dist-everywhere/` with its own web manifest, icons, bundled fonts, and generated service worker (`sw.js`). It is for reading, capture, and notes continuity on a device where the extension is not installed — it is **not** a mobile new-tab override and **not** a hosted service.
 

@@ -10,9 +10,9 @@ Cove uses semantic versioning for the extension:
 - `MINOR` for new user-facing capabilities,
 - `PATCH` for fixes and documentation.
 
-`v0.1.3` is pre-1.0: minor versions may still include data migrations. Every migration must keep old backups importable for at least one minor release.
+`1.0.0` is the first stable release (tag `v1.0.0`, released **2026-12-29**; released as **Cove 1.0.0 “Horizon” — 2027 Edition**, where “2027 Edition” is an edition label, not a future date). After 1.0, breaking data or API changes require a major version. Every migration must keep old backups importable for at least one minor release.
 
-The backup schema has its own `version` field: **8** on `main` (6 in the tagged `v0.1.3` release), independent of the extension version. The settings schema is **11** on `main`. Do not confuse these numbers with the extension version.
+The backup schema has its own `version` field: **8** in 1.0.0 (6 in the earlier `v0.1.3` preview), independent of the extension version. The settings schema is **11** in 1.0.0. Do not confuse these numbers with the extension version.
 
 ## Release checklist
 
@@ -21,11 +21,12 @@ The backup schema has its own `version` field: **8** on `main` (6 in the tagged 
 - [ ] Confirm `main` is green.
 - [ ] Review open security advisories.
 - [ ] Update `CHANGELOG.md` with user-visible changes.
-- [ ] Update relevant docs and screenshots.
+- [ ] Update relevant docs, the website (`site/data/facts.mjs`, `site/data/faq.mjs`), and screenshots.
 - [ ] Check that the README claims still match the build.
 - [ ] Bump `version` in `package.json`.
 - [ ] Run `npm run sync:version` to update all three manifests.
 - [ ] Run `npm install` if dependencies changed, and commit the lockfile.
+- [ ] After building archives, run `npm run sync:seo` and `npm run build:site` so the site downloads and checksums stay current.
 
 ### 2. Verify
 
@@ -36,24 +37,28 @@ npm test
 npm run build
 npm run test:core
 npm run budget
+npm run test:site
 npm run test:e2e
 npm run verify
 npm run test:visual   # run locally on UI changes; baselines are platform-specific
+npm run sync:seo -- --check
 ```
 
-`npm run release:check` chains typecheck, test, build, core, budget, test:e2e, and verify (without visual). `npm run build` runs the extension build, the Everywhere companion build (`dist-everywhere/`), and then `scripts/package-extensions.mjs`, which:
+`npm run release:check` chains typecheck, test, build, core, budget, site tests, e2e, and verify (without visual). `npm run build` runs the extension build, the Everywhere companion build (`dist-everywhere/`), and then `scripts/package-extensions.mjs`, which:
 
 - syncs the root manifest from `public/manifest.json`,
 - copies `dist/` to `unpacked-chrome-mv3/`,
 - creates the canonical and versioned Chrome ZIP,
 - stages a Firefox build with `manifest.firefox.json` and creates its ZIP,
-- creates a clean source ZIP excluding `node_modules`, `dist`, `dist-everywhere`, `.git`, `unpacked-chrome-mv3`, `releases`, and local caches,
+- creates a clean source ZIP excluding `node_modules`, `dist`, `dist-everywhere`, `site-dist`, `.git`, `unpacked-chrome-mv3`, `releases`, `test-results`, `playwright-report`, `blob-report`, and local caches,
 - writes `SHA256SUMS.txt` and `release-manifest.json`,
 - copies the archives into `public/downloads/` and `dist/downloads/` for the web preview.
 
-The extension ZIPs are built from `dist/` only; `dist-everywhere/` is a separate output and must not be copied into `dist/` or the extension archives. The source ZIP includes the Everywhere sources (`everywhere/`, `src/everywhere/`, `vite.everywhere.config.ts`), so anyone can build it with `npm run build:everywhere`. Before building a release, remove leftover `test-results/` and `playwright-report/` directories: the source packager does not list them as excluded, and traces should not leak into the source archive.
+The extension ZIPs are built from `dist/` only; `dist-everywhere/` is a separate output and must not be copied into `dist/` or the extension archives. The source ZIP includes the Everywhere sources (`everywhere/`, `src/everywhere/`, `vite.everywhere.config.ts`), so anyone can build it with `npm run build:everywhere`. The website is built separately with `npm run build:site` into `site-dist/`; the source packager skips `site-dist/`, `test-results/`, `playwright-report/`, and `blob-report/`, and the Pages workflow runs `COVE_REQUIRE_DOWNLOADS=1 npm run build:site` so deployment fails if the v1.0.0 archives are missing or checksums do not match.
 
-`npm run verify` checks the manifest, CSP, icons, wallpapers, archives, checksums, and release manifest. `npm run test:e2e` runs the Playwright smoke, Horizon M1–M6, Everywhere, and axe accessibility suites (41 tests) against the two production preview servers (extension on 4173, Everywhere on 4174) with offline fixtures; install Playwright Chromium once with `npx playwright install chromium`.
+`npm run verify` checks the manifest, CSP, icons, wallpapers, archives, checksums, and release manifest. `npm run test:site` runs the 17 static-site checks (pages, metadata, local-only assets, JSON-LD/FAQ parity, SEO file sync, download checksums when archives exist). `npm run test:e2e` runs the Playwright smoke, Horizon M1–M6, Everywhere, and axe accessibility suites (41 tests) against the two production preview servers (extension on 4173, Everywhere on 4174) with offline fixtures; install Playwright Chromium once with `npx playwright install chromium`.
+
+For the website, also run `npm run build:site` and `npm run preview:site` (port 4175, mounts both `/` and `/cove/`). Release metadata lives in `releases/release-manifest.json`; the site's install page reads sizes and SHA-256 checksums from it, and `npm run sync:seo` keeps root `llms.txt`, `llms-full.txt`, and `assets/seo/structured-data.json` aligned with the site sources.
 
 ### 3. Manual QA
 
@@ -140,14 +145,14 @@ Source ZIP:
 shasum -a 256 -c SHA256SUMS.txt
 
 # Windows PowerShell
-Get-FileHash .\cove-chrome-mv3-v0.1.3.zip -Algorithm SHA256
+Get-FileHash .\cove-chrome-mv3-v1.0.0.zip -Algorithm SHA256
 ```
 
 Compare the digest to `releases/release-manifest.json`.
 
 ## Store submission
 
-Store submission is not complete in `v0.1.3`. Before submitting:
+Cove 1.0.0 is manual install only and not on the Chrome Web Store or Firefox Add-ons. Before submitting to a store:
 
 - produce a privacy policy URL,
 - justify every permission, especially `<all_urls>`,

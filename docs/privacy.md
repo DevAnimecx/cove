@@ -43,7 +43,7 @@ Rooms and Worlds are named local contexts stored inside `settings` (schema **v11
 
 ## Network ledger
 
-This table is the complete production network surface on `main` (Horizon M0–M8, unreleased after `v0.1.3`) plus the pre-existing features. Most of it was already present in `v0.1.3`; the Horizon work adds only the optional, user-configured **Cove Mind** endpoint below and no other network destination. The exact endpoints are visible in source.
+This table is the complete production network surface shipped in **Cove 1.0.0 “Horizon” — 2027 Edition** (released 2026-12-29). Most of it was already present in the 0.1.x previews; Horizon adds only the optional, user-configured **Cove Mind** endpoint below and no other network destination. The exact endpoints are visible in source. The static website makes no network requests and loads no remote assets; it stores only `cove-site-theme` and `cove-install-progress-v1` in local `localStorage`.
 
 | Feature | Destination | When | Default | Can disable |
 | :--- | :--- | :--- | :--- | :--- |

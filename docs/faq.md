@@ -30,15 +30,15 @@ The separate **Cove Everywhere** PWA companion is also fully offline after insta
 
 ## Which browsers are supported?
 
-Chrome, Brave, Arc, Edge, Firefox 140+, and Zen are the supported targets. Chromium browsers use the Chrome MV3 package; Firefox and Zen use the Firefox MV3 package. Safari is not packaged in `v0.1.3`.
+Chrome, Brave, Arc, Edge, Firefox 140+, and Zen are the supported targets. Chromium browsers use the Chrome MV3 package; Firefox and Zen use the Firefox MV3 package. Safari is not packaged in `1.0.0`.
 
 ## Is Cove on the Chrome Web Store or Firefox Add-ons?
 
-Not in `v0.1.3`. Installation is manual: download the release archive, unzip it, and load it as an unpacked extension. Store submission is a roadmap item, not a current claim. Check the repository releases for the latest package.
+Not in `1.0.0`. Installation is manual: use the [website install wizard](https://devanimecx.github.io/cove/install/) or download the release archive, unzip it, and load it as an unpacked extension. Store submission is a roadmap item, not a current claim. Check the repository releases or the website for the latest package and checksums.
 
 ## How large is Cove?
 
-On the current `main` build (Horizon M8, unreleased after `v0.1.3`) the initial new-tab path is **139.3 KB** gzipped JavaScript and CSS (limit **140 KB**), the largest lazy-loaded surface is **30.0 KB** (Settings Studio, limit **45 KB** per surface; Mind is 11.9 KB, Cove News 10.7 KB, Discover 9.6 KB, Library 7.9 KB, Sound 4.9 KB, Tab Sessions 4.9 KB, Focus Review 4.8 KB, Quick Capture 4.5 KB, Studio Gallery 4.3 KB, Sidekick 4.1 KB, Onboarding 4.0 KB), the separate **Cove Everywhere** entry is **41.6 KB** (limit **45 KB**; its service worker adds 0.7 KB), and total runtime is **289.2 KB** including Everywhere (limit **320 KB**); the background worker is **1.7 KB** (limit **10 KB**). `npm run budget` enforces every limit. The full extension archive is larger because it includes eight local wallpapers and four font families. Those assets are local and do not require a network request at runtime.
+On the released 1.0.0 build the initial new-tab path is **139.3 KB** gzipped JavaScript and CSS (limit **140 KB**), the largest lazy-loaded surface is **30.0 KB** (Settings Studio, limit **45 KB** per surface; Mind is 11.9 KB, Cove News 10.7 KB, Discover 9.6 KB, Library 7.9 KB, Sound 4.9 KB, Tab Sessions 4.9 KB, Focus Review 4.8 KB, Quick Capture 4.5 KB, Studio Gallery 4.3 KB, Sidekick 4.1 KB, Onboarding 4.0 KB), the separate **Cove Everywhere** entry is **41.6 KB** (limit **45 KB**; its service worker adds 0.7 KB), and total runtime is **289.2 KB** including Everywhere (limit **320 KB**); the background worker is **1.7 KB** (limit **10 KB**). `npm run budget` enforces every limit. The full extension archive is larger because it includes eight local wallpapers and four font families. Those assets are local and do not require a network request at runtime.
 
 ## How many news sources does Discover have?
 
@@ -110,7 +110,15 @@ Read [Contributing](contributing.md). Good first contributions include accessibi
 
 ## What is on the roadmap?
 
-The [roadmap](roadmap.md) covers store packaging, signed release artifacts, import/export round-trip tests across older backups, locale coverage, a formal accessibility audit, and remaining reading/focus depth. The unreleased Horizon M0–M8 program (Stillwater, Rooms, Layout 2.0, Worlds, workspace-aware tabs and sessions, Quick Capture, Sidekick, Focus Review, Library/Reader, optional Cove Mind, onboarding, and Cove Everywhere) is implemented on `main`; it also lists non-goals so the project does not drift into engagement optimization.
+Cove 1.0.0 “Horizon” — 2027 Edition shipped the Horizon M0–M8 program (Stillwater, Rooms, Layout 2.0, Worlds, workspace-aware tabs and sessions, Quick Capture, Sidekick, Focus Review, Library/Reader, optional Cove Mind, the Welcome tour, and Cove Everywhere) on 2026-12-29. The [roadmap](roadmap.md) covers what comes next — store packaging, signed release artifacts, import/export round-trip tests across older backups, locale coverage, a formal accessibility audit, and remaining reading/focus depth — and lists non-goals so the project does not drift into engagement optimization.
+
+## What does “2027 Edition” mean?
+
+It is the edition label for Cove 1.0.0, its refreshed website, and its documentation. The release shipped on **2026-12-29**; “2027 Edition” is not a future release date.
+
+## Does the website track visitors?
+
+No. <https://devanimecx.github.io/cove/> is static, sets no cookies, runs no analytics, and loads no remote fonts, scripts, images, or other third-party assets. Theme preference (`cove-site-theme`) and install checklist progress (`cove-install-progress-v1`) stay in your browser’s `localStorage`.
 
 ## Can I use Cove commercially?
 

@@ -89,11 +89,15 @@ const skipRootDirs = new Set([
   'node_modules',
   'dist',
   'dist-everywhere',
+  'site-dist',
   '.git',
   'unpacked-chrome-mv3',
   'releases',
   '.vite',
-  'coverage'
+  'coverage',
+  'test-results',
+  'playwright-report',
+  'blob-report'
 ]);
 const skipNames = new Set(['.DS_Store', 'Thumbs.db']);
 const sourceStage = mkdtempSync(join(tmpdir(), 'cove-source-'));

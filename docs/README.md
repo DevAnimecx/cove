@@ -2,7 +2,7 @@
 
 Cove is a local-first Manifest V3 new tab for people who want a quieter browser start page without giving up useful tools. This directory is the source of truth for how it works, what it stores, how it is tested, and how it is released.
 
-> **Product status:** `v0.1.3` tagged, pre-1.0. `main` also carries unreleased Horizon M0–M8 work (split budgets, Stillwater, Rooms, Layout 2.0, Worlds, Studio Gallery, workspace-aware tabs and sessions, Quick Capture, Sidekick, Focus Review, Library and Reader typography, optional off-by-default Cove Mind, onboarding tour, and the separate Cove Everywhere PWA companion; settings schema v11, backup schema v8, 12 Settings sections). The extension is usable today and every feature described here exists in the repository. Features that are planned, partial, or browser-dependent are labelled as such; `v0.1.3` remains the last tagged release and the only manual-install package published so far.
+> **Product status:** **Cove 1.0.0 “Horizon” — 2027 Edition** is released (tag `v1.0.0`, released **2026-12-29**). It ships the complete Horizon M0–M8 program (split budgets, Stillwater, Rooms, Layout 2.0, Worlds, Studio Gallery, workspace-aware tabs and sessions, Quick Capture, Sidekick, Focus Review, Library and Reader typography, optional off-by-default Cove Mind, Welcome tour, the cleaner side dock, and the separate Cove Everywhere PWA companion; settings schema v11, backup schema v8, 12 Settings sections) plus the 2027 Edition website at <https://devanimecx.github.io/cove/>. “2027 Edition” is an edition label, not a future release date. Features that are planned, partial, or browser-dependent are labelled as such. Manual install only: Cove is not on the Chrome Web Store or Firefox Add-ons.
 
 ## Start here
 
@@ -20,7 +20,8 @@ Cove is a local-first Manifest V3 new tab for people who want a quieter browser 
 | Understand the adaptive layer | [Smart engine](smart-engine.md) |
 | Contribute code or docs | [Contributing](contributing.md) |
 | Report a vulnerability | [Security](security.md) |
-| Position or launch the project | [SEO and AEO](seo-aeo.md), [Launch kit](launch-kit.md) |
+| Position or launch the project | [SEO, GEO, and AIO](seo-aeo.md), [Launch kit](launch-kit.md) |
+| Use or install Cove | [Website](https://devanimecx.github.io/cove/) · [Install wizard](https://devanimecx.github.io/cove/install/) |
 
 ## Documentation map
 
@@ -51,9 +52,10 @@ Cove is a local-first Manifest V3 new tab for people who want a quieter browser 
 
 - [Releasing](releasing.md) - versioning, packaging, checksums, and CI.
 - [Contributing](contributing.md) - setup, conventions, and review expectations.
-- [SEO and AEO](seo-aeo.md) - structured data, answer-first content, and discovery.
-- [SEO assets](../assets/seo/README.md) - `llms.txt`, structured data, and crawler files.
+- [SEO, GEO, and AIO](seo-aeo.md) - structured data, answer-first content, AI crawler policy, and discovery.
+- [SEO assets](../assets/seo/README.md) - `llms.txt`, structured data, and crawler files, synced from `site/` by `npm run sync:seo`.
 - [Launch kit](launch-kit.md) - launch narrative, channels, and assets.
+- [Launch checklist](launch-checklist.md) - the v1.0.0 web, package, and deployment sign-off list.
 - [Repo metadata](repo-metadata.md) - GitHub About text, topics, and social preview copy.
 - [Publish to GitHub](publish-to-github.md) - copy-paste runbook for the first push.
 - [M0 spike: permissions and Everywhere](spikes/m0-permissions-and-everywhere.md) - permission audit and installable PWA companion feasibility, with the M8 shipped outcome added at the end.

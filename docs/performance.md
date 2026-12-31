@@ -4,7 +4,7 @@ Cove's performance story is a split code budget, a pre-paint theme, local assets
 
 ## The measured number
 
-On the current `main` build (Horizon M8, unreleased after `v0.1.3`), `npm run budget` reports:
+On the released **Cove 1.0.0 “Horizon” — 2027 Edition** build, `npm run budget` reports:
 
 ```text
 Initial new-tab path
@@ -80,7 +80,7 @@ This is a **code weight** budget, not a total download budget. The complete exte
 
 ## Why split budgets
 
-The previous single 170 KB cap could be satisfied while one heavy surface bloated first paint. Horizon M0 splits the measurement so the new-tab shell stays light and every studio, modal, and overlay is a lazy surface loaded only when opened:
+The previous single 170 KB cap could be satisfied while one heavy surface bloated first paint. The 1.0 split budgets measure the new-tab shell and every studio, modal, and overlay separately so heavy surfaces stay lazy and load only when opened:
 
 - **Initial budget: 140 KB.** The Bento dashboard, theme boot, and triage core. The M8 build measures 139.3 KB, so there is little headroom left on the initial path; new UI belongs in a lazy surface.
 - **Lazy surface cap: 45 KB each.** Settings Studio is the largest at 30.0 KB, followed by Cove Mind (11.9 KB) and the Cove News reader (10.7 KB); Discover, Library, Smart Engine, Sound, Tab Sessions, Focus Review, Quick Capture, Studio Gallery, Sidekick, Onboarding, Command Palette, Edit Layout, the side dock's Tools panel (`DockToolsPanel`, 2.6 KB), and the shared `library`/`mind` chunks all load on demand.
@@ -165,6 +165,7 @@ npm test
 npm run build
 npm run test:core
 npm run budget
+npm run test:site
 npm run test:e2e
 npm run verify
 npm run test:visual   # local UI-change gate
