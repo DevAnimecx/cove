@@ -7,19 +7,19 @@
       "filename": "cove-chrome-mv3-v1.0.0.zip",
       "bytes": 1944366,
       "sizeLabel": "1.85 MB",
-      "sha256": "6c3767696edb861b7a48f08be38e194ffc3ac64a617c364ea666b494fa9f05a0"
+      "sha256": "4e83277c7f0ae30fb80809a2f2f710b6869e429a6858dd9d2f62adc330b87b04"
     },
     "firefox": {
       "filename": "cove-firefox-mv3-v1.0.0.zip",
       "bytes": 1944403,
       "sizeLabel": "1.85 MB",
-      "sha256": "7eac3db7928656af99e821fddcddbb299ee9d316090a38587972381227345e7f"
+      "sha256": "e53414abe94d2281cf64a5be30164f4a9fcd11c07aefbb84063d12c21edef676"
     },
     "source": {
       "filename": "cove-github-source-v1.0.0.zip",
-      "bytes": 6273083,
-      "sizeLabel": "5.98 MB",
-      "sha256": "2552ac46f5b59c83637906646c35521ae000e7c70c445dc605c3083a2b1a59fa"
+      "bytes": 6277408,
+      "sizeLabel": "5.99 MB",
+      "sha256": "3b57105bc5281c1973da2c007d2960ee4184de30572bafa7e023938611465c96"
     }
   }
 }

@@ -225,6 +225,9 @@ test('theme script is synchronous in head and site script is deferred', () => {
   assert.match(theme, /localStorage\.getItem\('cove-site-theme'\)/);
   assert.match(theme, /prefers-color-scheme: light/);
   assert.match(theme, /data-theme/);
+  const css = readOut('assets/site.css');
+  assert.ok(css.includes(':where([data-theme="light"]) a {'), 'light link colour must stay lower specificity than button classes');
+  assert.ok(!/(^|\n)\[data-theme="light"\] a\s*\{/.test(css), 'light link colour must not override .btn--primary text');
 });
 
 test('internal links and local assets resolve; external links stay external', () => {
