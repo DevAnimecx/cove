@@ -47,6 +47,14 @@ jobs:
       - name: Bundle budget
         run: npm run budget
 
+      - name: Static website tests (pages, metadata, SEO/AIO sync, downloads)
+        run: npm run test:site
+
+      - name: Build website with verified release downloads
+        run: npm run build:site
+        env:
+          COVE_REQUIRE_DOWNLOADS: '1'
+
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
@@ -55,6 +63,12 @@ jobs:
 
       - name: Release artifact, checksum & manifest verification
         run: npm run verify
+
+      - name: Restore committed release archives for publishing
+        run: |
+          git checkout -- releases
+          cd releases
+          sha256sum -c SHA256SUMS.txt
 
       - name: Prune superseded release archives
         run: |

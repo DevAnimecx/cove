@@ -67,7 +67,7 @@
     "verify": "node scripts/verify-release.mjs",
     "sync:version": "node scripts/sync-version.mjs",
     "social:preview": "node scripts/generate-social-preview.mjs",
-    "release:check": "npm run typecheck && npm test && npm run build && npm run test:core && npm run budget && npm run test:e2e && npm run verify"
+    "release:check": "npm run typecheck && npm test && npm run build && npm run test:core && npm run budget && npm run test:site && npm run test:e2e && npm run verify && npm run build:site"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
