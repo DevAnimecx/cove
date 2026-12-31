@@ -1,25 +1,25 @@
 {
-  "version": "0.1.3",
-  "releasedAt": "2026-10-28",
+  "version": "1.0.0",
+  "releasedAt": "2026-12-29",
   "license": "Apache-2.0",
   "artifacts": {
     "chrome": {
-      "filename": "cove-chrome-mv3-v0.1.3.zip",
-      "bytes": 1853333,
-      "sizeLabel": "1.77 MB",
-      "sha256": "25377c3ca52ef535cda5e1b370f20a86f7d93593ffd9cbe78dd2207075487934"
+      "filename": "cove-chrome-mv3-v1.0.0.zip",
+      "bytes": 1944366,
+      "sizeLabel": "1.85 MB",
+      "sha256": "6c3767696edb861b7a48f08be38e194ffc3ac64a617c364ea666b494fa9f05a0"
     },
     "firefox": {
-      "filename": "cove-firefox-mv3-v0.1.3.zip",
-      "bytes": 1853367,
-      "sizeLabel": "1.77 MB",
-      "sha256": "dc6653c1f7c1e5883c8b0f287072a77454998f5c533b2dcf7a5f668fcc31d8a3"
+      "filename": "cove-firefox-mv3-v1.0.0.zip",
+      "bytes": 1944403,
+      "sizeLabel": "1.85 MB",
+      "sha256": "7eac3db7928656af99e821fddcddbb299ee9d316090a38587972381227345e7f"
     },
     "source": {
-      "filename": "cove-github-source-v0.1.3.zip",
-      "bytes": 4413208,
-      "sizeLabel": "4.21 MB",
-      "sha256": "eee8c0a7b333b18650e3fb9511799015f31b1ca4114df1f037f5ea8339017cbf"
+      "filename": "cove-github-source-v1.0.0.zip",
+      "bytes": 6273083,
+      "sizeLabel": "5.98 MB",
+      "sha256": "2552ac46f5b59c83637906646c35521ae000e7c70c445dc605c3083a2b1a59fa"
     }
   }
 }

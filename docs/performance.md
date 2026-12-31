@@ -13,7 +13,7 @@ Initial new-tab path
       3.4 KB  assets/boot-theme-*.css
       0.9 KB  assets/triage-core-*.js
       0.5 KB  assets/boot-theme-*.js
-    139.3 KB  INITIAL / 140 KB budget
+    139.4 KB  INITIAL / 140 KB budget
 
 Lazy surfaces (first load only, 45 KB per-surface cap)
      30.0 KB  SettingsStudio
@@ -38,7 +38,7 @@ Lazy surfaces (first load only, 45 KB per-surface cap)
 Everywhere PWA companion
      37.2 KB  assets/index-*.js
       4.4 KB  assets/index-*.css
-     41.6 KB  EVERYWHERE ENTRY / 45 KB budget
+     41.5 KB  EVERYWHERE ENTRY / 45 KB budget
       0.7 KB  sw.js
 
 Totals
@@ -82,9 +82,9 @@ This is a **code weight** budget, not a total download budget. The complete exte
 
 The previous single 170 KB cap could be satisfied while one heavy surface bloated first paint. The 1.0 split budgets measure the new-tab shell and every studio, modal, and overlay separately so heavy surfaces stay lazy and load only when opened:
 
-- **Initial budget: 140 KB.** The Bento dashboard, theme boot, and triage core. The M8 build measures 139.3 KB, so there is little headroom left on the initial path; new UI belongs in a lazy surface.
+- **Initial budget: 140 KB.** The Bento dashboard, theme boot, and triage core. The 1.0.0 build measures 139.4 KB, so there is little headroom left on the initial path; new UI belongs in a lazy surface.
 - **Lazy surface cap: 45 KB each.** Settings Studio is the largest at 30.0 KB, followed by Cove Mind (11.9 KB) and the Cove News reader (10.7 KB); Discover, Library, Smart Engine, Sound, Tab Sessions, Focus Review, Quick Capture, Studio Gallery, Sidekick, Onboarding, Command Palette, Edit Layout, the side dock's Tools panel (`DockToolsPanel`, 2.6 KB), and the shared `library`/`mind` chunks all load on demand.
-- **Everywhere entry cap: 45 KB.** The companion's JS + CSS entry closure measures 41.6 KB (37.2 KB JS + 4.4 KB CSS); its generated `sw.js` adds 0.7 KB and its runtime files count toward the total.
+- **Everywhere entry cap: 45 KB.** The companion's JS + CSS entry closure measures 41.5 KB (37.17 KB JS + 4.38 KB CSS; 37.2 + 4.4 before rounding the sum); its generated `sw.js` adds 0.7 KB and its runtime files count toward the total.
 - **Total runtime budget: 320 KB.** The measured build sits at 289.2 KB including Everywhere, leaving limited headroom without letting the whole product creep silently.
 - **Background budget: 10 KB.** The service worker stays tiny (1.7 KB).
 

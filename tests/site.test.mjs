@@ -421,7 +421,7 @@ test('llms.txt, llms-full.txt, facts.json, sitemap, robots, and feed are complet
   assert.ok(llms.includes('## Pages'));
   assert.ok(llms.includes('llms-full.txt'));
   assert.ok(llmsFull.includes('## 6. FAQ (all 19 answers)'));
-  assert.ok(llmsFull.includes('139.3 KB'));
+  assert.ok(llmsFull.includes('139.4 KB'));
   assert.ok(llmsFull.includes('cove-chrome-mv3-v1.0.0.zip'));
   for (const item of FAQ) assert.ok(llmsFull.includes(item.a), `llms-full missing answer ${item.id}`);
 
@@ -430,8 +430,8 @@ test('llms.txt, llms-full.txt, facts.json, sitemap, robots, and feed are complet
   assert.equal(facts.edition, '2027 Edition');
   assert.equal(facts.website, `${SITE.origin}/`);
   assert.equal(facts.releaseAssets.chrome, 'downloads/cove-chrome-mv3-v1.0.0.zip');
-  assert.equal(facts.metrics.initialPath.value, 139.3);
-  assert.equal(facts.metrics.everywhereEntry.value, 41.6);
+  assert.equal(facts.metrics.initialPath.value, 139.4);
+  assert.equal(facts.metrics.everywhereEntry.value, 41.5);
   assert.equal(facts.verification.unitTests, 149);
   assert.deepEqual(JSON.parse(readOut('facts.json')), buildFactsJson());
   assert.deepEqual(JSON.parse(readOut('structured-data.json')), buildStructuredData());
@@ -491,10 +491,10 @@ test('home page includes launch effects, product proof, gallery, and install str
   assert.ok(html.includes('Cove 1.0.0 “Horizon”'));
   assert.ok(html.includes('2027 Edition'));
   assert.ok(html.includes('© 2026–2027 DevAnimecx &amp; Cove Contributors'));
-  assert.ok(html.includes('139.3'));
+  assert.ok(html.includes('139.4'));
   assert.ok(html.includes('289.2'));
-  assert.ok(html.includes('data-count="139.3"'));
-  assert.ok(html.includes('progress class="meter" value="139.3" max="140"'));
+  assert.ok(html.includes('data-count="139.4"'));
+  assert.ok(html.includes('progress class="meter" value="139.4" max="140"'));
   assert.ok(html.includes(`downloads/${FACTS.releaseAssets.chrome}`));
   assert.ok(html.includes(`downloads/${FACTS.releaseAssets.firefox}`));
   assert.ok(html.includes('Stillwater'));

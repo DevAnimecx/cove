@@ -15,7 +15,7 @@ Curated reading, an offline article reader, a tab workspace, a Pomodoro timer, a
 [![Release](https://img.shields.io/github/v/release/DevAnimecx/cove?style=flat-square&label=release&color=5b8def)](https://github.com/DevAnimecx/cove/releases/latest)
 [![Website](https://img.shields.io/badge/website-devanimecx.github.io%2Fcove-0f766e?style=flat-square)](https://devanimecx.github.io/cove/)
 [![License](https://img.shields.io/github/license/DevAnimecx/cove?style=flat-square&color=0f766e)](LICENSE)
-[![Runtime](https://img.shields.io/badge/runtime-139.3%20KB%20initial%20path-7c3aed?style=flat-square)](docs/performance.md)
+[![Runtime](https://img.shields.io/badge/runtime-139.4%20KB%20initial%20path-7c3aed?style=flat-square)](docs/performance.md)
 [![Manifest V3](https://img.shields.io/badge/manifest-v3-1d4ed8?style=flat-square)](https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3)
 [![Telemetry](https://img.shields.io/badge/telemetry-none-0f766e?style=flat-square)](docs/privacy.md)
 
@@ -53,7 +53,7 @@ Cove is not a cloud RSS service, does not bypass paywalls, and does not claim to
 | **Release** | **1.0.0 “Horizon” — 2027 Edition**, released 2026-12-29 ([tag `v1.0.0`](https://github.com/DevAnimecx/cove/releases/tag/v1.0.0)) |
 | **Website** | <https://devanimecx.github.io/cove/> — install wizard, privacy ledger, docs hub, FAQ, changelog |
 | **Browsers** | Chrome, Brave, Arc, Edge (Chromium MV3) · Firefox 140+, Zen (Firefox MV3). Safari is not packaged in 1.0.0. |
-| **Runtime** | **139.3 KB** initial path / **30.0 KB** largest lazy surface / **41.6 KB** Everywhere entry / **1.7 KB** background / **289.2 KB** total runtime including Everywhere, gzipped JS + CSS on the 1.0.0 build; limits 140 KB initial, 45 KB per surface, 45 KB Everywhere entry, 10 KB background, 320 KB total |
+| **Runtime** | **139.4 KB** initial path / **30.0 KB** largest lazy surface / **41.5 KB** Everywhere entry / **1.7 KB** background / **289.2 KB** total runtime including Everywhere, gzipped JS + CSS on the 1.0.0 build; limits 140 KB initial, 45 KB per surface, 45 KB Everywhere entry, 10 KB background, 320 KB total |
 | **Data** | `chrome.storage.local` + IndexedDB; JSON export and import (backup schema v8, settings schema v11; includes Rooms, Layout 2.0, Worlds, reader preferences, Focus notes, and Read Later tags) |
 | **Privacy** | No account, no analytics, no Cove server; complete [network ledger](docs/privacy.md#network-ledger). Optional Cove Mind is off by default; Everywhere makes no network calls |
 | **License** | [Apache-2.0](LICENSE) — free to use, inspect, modify, and self-build |
@@ -399,7 +399,7 @@ Initial new-tab path (gzip)
     0.9 KB  triage core
     0.5 KB  pre-paint theme JS
 ---------
-  139.3 KB  initial / 140 KB budget
+  139.4 KB  initial / 140 KB budget
 
 Lazy surfaces (loaded on demand, 45 KB per-surface cap)
    30.0 KB  Settings Studio
@@ -425,7 +425,7 @@ Everywhere PWA companion
    37.2 KB  assets/index-*.js
     4.4 KB  assets/index-*.css
 ---------
-   41.6 KB  Everywhere entry / 45 KB budget
+   41.5 KB  Everywhere entry / 45 KB budget
     0.7 KB  sw.js (10 precache files)
 
 Totals

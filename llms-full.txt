@@ -51,9 +51,9 @@ The first-run Welcome to Cove tour explains five network defaults with per-featu
 
 | Scope | Measured | Budget |
 | :--- | ---: | ---: |
-| Initial new-tab path | 139.3 KB | 140 KB |
+| Initial new-tab path | 139.4 KB | 140 KB |
 | Largest lazy surface (Settings Studio) | 30.0 KB | 45 KB |
-| Cove Everywhere entry (37.2 JS + 4.4 CSS) | 41.6 KB | 45 KB |
+| Cove Everywhere entry (37.2 JS + 4.4 CSS) | 41.5 KB | 45 KB |
 | Everywhere service worker | 0.7 KB | — |
 | Background worker | 1.7 KB | 10 KB |
 | Total runtime JS + CSS including Everywhere | 289.2 KB | 320 KB |
@@ -118,7 +118,7 @@ Permissions: storage, tabs, tabGroups, contextMenus, declarativeNetRequest, decl
 - **Q: How many news sources does Cove Discover include?**
   A: Cove Discover includes 11 curated RSS/Atom sources plus 3 keyless public APIs (Spaceflight News, DEV.to, and Hacker News Algolia), and you can add custom RSS/Atom feeds. Ranking runs on-device with an 18-hour freshness half-life and local feedback.
 - **Q: How large is Cove?**
-  A: On the 1.0.0 release build, the gzipped initial new-tab path is 139.3 KB (limit 140 KB), the largest lazy surface is Settings Studio at 30.0 KB (limit 45 KB), the Everywhere entry is 41.6 KB (limit 45 KB, plus a 0.7 KB service worker), the background worker is 1.7 KB (limit 10 KB), and total runtime is 289.2 KB including Everywhere (limit 320 KB). These are runtime code weights, not download sizes: the full archive also includes local wallpapers and fonts.
+  A: On the 1.0.0 release build, the gzipped initial new-tab path is 139.4 KB (limit 140 KB), the largest lazy surface is Settings Studio at 30.0 KB (limit 45 KB), the Everywhere entry is 41.5 KB (limit 45 KB, plus a 0.7 KB service worker), the background worker is 1.7 KB (limit 10 KB), and total runtime is 289.2 KB including Everywhere (limit 320 KB). These are runtime code weights, not download sizes: the full archive also includes local wallpapers and fonts.
 - **Q: Does Cove bypass paywalls?**
   A: No. Cove extracts only the article content a publisher serves to the browser. If extraction is blocked or a login is required, Cove links to the original page instead of bypassing it.
 - **Q: Is Cove’s Focus Sound medically proven?**

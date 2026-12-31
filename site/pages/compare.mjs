@@ -138,7 +138,7 @@ export function renderCompare(ctx) {
           <article class="card" data-reveal data-reveal-delay="280">
             <div class="card__icon">${icon('shield', 'icon icon--lg', 24)}</div>
             <h3>Honest smallness</h3>
-            <p>Split budgets cap the initial new-tab path at 140 KB gzipped, each lazy surface at 45 KB, the Everywhere entry at 45 KB, the background worker at 10 KB, and total runtime at 320 KB. The ${esc(RELEASE.version)} build measures 139.3 KB initial, 30.0 KB largest lazy surface, 41.6 KB Everywhere entry, 1.7 KB background, and 289.2 KB total runtime. The full archive is larger because wallpapers and fonts are bundled.</p>
+            <p>Split budgets cap the initial new-tab path at 140 KB gzipped, each lazy surface at 45 KB, the Everywhere entry at 45 KB, the background worker at 10 KB, and total runtime at 320 KB. The ${esc(RELEASE.version)} build measures 139.4 KB initial, 30.0 KB largest lazy surface, 41.5 KB Everywhere entry, 1.7 KB background, and 289.2 KB total runtime. The full archive is larger because wallpapers and fonts are bundled.</p>
           </article>
           <article class="card" data-reveal data-reveal-delay="350">
             <div class="card__icon">${icon('sparkles', 'icon icon--lg', 24)}</div>

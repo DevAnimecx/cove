@@ -49,9 +49,9 @@ export const RELEASE = {
 };
 
 export const METRICS = {
-  initialPath: { value: '139.3', unit: 'KB', limit: '140 KB', label: 'Initial new-tab path', note: 'gzipped JS + CSS' },
+  initialPath: { value: '139.4', unit: 'KB', limit: '140 KB', label: 'Initial new-tab path', note: 'gzipped JS + CSS' },
   largestLazy: { value: '30.0', unit: 'KB', limit: '45 KB', label: 'Largest lazy surface', note: 'Settings Studio' },
-  everywhereEntry: { value: '41.6', unit: 'KB', limit: '45 KB', label: 'Everywhere entry', note: '37.2 JS + 4.4 CSS' },
+  everywhereEntry: { value: '41.5', unit: 'KB', limit: '45 KB', label: 'Everywhere entry', note: 'entry JS + CSS' },
   background: { value: '1.7', unit: 'KB', limit: '10 KB', label: 'Background worker', note: 'MV3 service worker' },
   totalRuntime: { value: '289.2', unit: 'KB', limit: '320 KB', label: 'Total runtime', note: 'including Everywhere' },
   serviceWorker: { value: '0.7', unit: 'KB', limit: '—', label: 'Everywhere service worker', note: 'generated precache' }

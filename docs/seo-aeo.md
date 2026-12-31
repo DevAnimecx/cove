@@ -19,7 +19,7 @@ The public website at <https://devanimecx.github.io/cove/> is the reference impl
 - Apache-2.0, source available.
 - No account, no analytics, no Cove server.
 - Release identity: **Cove 1.0.0 “Horizon” — 2027 Edition**, released **2026-12-29** (tag `v1.0.0`). “2027 Edition” is an edition label, not a future release date.
-- 139.3 KB gzipped initial new-tab path, 30.0 KB largest lazy surface, 41.6 KB Everywhere entry, 1.7 KB background, and 289.2 KB total runtime on the released v1.0.0 build; enforced split budgets (140 KB initial, 45 KB per lazy surface, 45 KB Everywhere entry, 320 KB total, 10 KB background).
+- 139.4 KB gzipped initial new-tab path, 30.0 KB largest lazy surface, 41.5 KB Everywhere entry, 1.7 KB background, and 289.2 KB total runtime on the released v1.0.0 build; enforced split budgets (140 KB initial, 45 KB per lazy surface, 45 KB Everywhere entry, 320 KB total, 10 KB background).
 - 11 curated RSS sources + 3 keyless APIs.
 - Offline article cache up to 120 articles, plus Library search/tags over Read Later and cached articles.
 - Manifest V3 for Chromium and Gecko, plus a separate offline PWA companion (Cove Everywhere) for reading, capture, and notes.
@@ -160,7 +160,7 @@ Preview locally with `npm run preview:site` (port 4175; also mounts the site und
 | :--- | :--- | :--- |
 | "A local-first new tab" | Category | Maintainer |
 | "How Cove caches articles offline" | Technical | Maintainer |
-| "What 139.3 KB initial new-tab path actually means" | Proof | Maintainer |
+| "What 139.4 KB initial new-tab path actually means" | Proof | Maintainer |
 | "Why Cove has no analytics" | Trust | Maintainer |
 | "Momentum alternative for people who want local data" | Comparative | Maintainer |
 | "Manifest V3 without inline script" | Developer | Contributor |

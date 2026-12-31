@@ -18,7 +18,7 @@ import { join, relative, resolve, sep } from 'node:path';
 const root = resolve(import.meta.dirname, '..');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const version = pkg.version;
-const releaseDate = process.env.COVE_RELEASE_DATE || new Date().toISOString().slice(0, 10);
+const releaseDate = process.env.COVE_RELEASE_DATE || pkg.releaseDate || new Date().toISOString().slice(0, 10);
 
 const distDir = join(root, 'dist');
 const releasesDir = join(root, 'releases');

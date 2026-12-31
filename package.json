@@ -1,6 +1,7 @@
 {
   "name": "cove-tab",
   "version": "1.0.0",
+  "releaseDate": "2026-12-29",
   "license": "Apache-2.0",
   "private": true,
   "author": {
@@ -15,7 +16,7 @@
   "bugs": {
     "url": "https://github.com/DevAnimecx/cove/issues"
   },
-  "description": "Cove 1.0.0 “Horizon” — 2027 Edition: calm, local-first Manifest V3 new tab with a workspace, Stillwater, Rooms, Layout 2.0, Worlds, Studio Gallery, workspace-aware tab triage and sessions, Quick Capture, Sidekick, Focus Review, Library, offline reader, optional off-by-default Cove Mind, focus timer, procedural audio, and the separate Cove Everywhere PWA companion. 139.3 KB initial new-tab path (140 KB limit), 30.0 KB largest lazy surface (45 KB limit), 41.6 KB Everywhere entry (45 KB limit), 1.7 KB background (10 KB limit), 289.2 KB total runtime (320 KB limit) gzipped. Settings schema v11, backup schema v8. No account, no analytics, no Cove server. Apache-2.0. Released 2026-12-29. Website: https://devanimecx.github.io/cove/",
+  "description": "Cove 1.0.0 “Horizon” — 2027 Edition: calm, local-first Manifest V3 new tab with a workspace, Stillwater, Rooms, Layout 2.0, Worlds, Studio Gallery, workspace-aware tab triage and sessions, Quick Capture, Sidekick, Focus Review, Library, offline reader, optional off-by-default Cove Mind, focus timer, procedural audio, and the separate Cove Everywhere PWA companion. 139.4 KB initial new-tab path (140 KB limit), 30.0 KB largest lazy surface (45 KB limit), 41.5 KB Everywhere entry (45 KB limit), 1.7 KB background (10 KB limit), 289.2 KB total runtime (320 KB limit) gzipped. Settings schema v11, backup schema v8. No account, no analytics, no Cove server. Apache-2.0. Released 2026-12-29. Website: https://devanimecx.github.io/cove/",
   "keywords": [
     "browser-extension",
     "new-tab",

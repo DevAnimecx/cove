@@ -7,7 +7,7 @@ Copy-paste values for GitHub. Keep them aligned with the release; do not add a s
 GitHub's About field should be one clear sentence or two. Recommended:
 
 ```text
-Calm, local-first Manifest V3 new tab: 11 curated feeds + 3 keyless APIs, offline reader with Library and tags, Rooms, Stillwater, Worlds, workspace-aware tabs and sessions, Quick Capture, Sidekick, Focus Review, optional off-by-default Cove Mind, and procedural focus audio. Cove 1.0.0 “Horizon” — 2027 Edition: 139.3 KB initial path / 289.2 KB total runtime gzipped, zero telemetry, no account. Apache-2.0.
+Calm, local-first Manifest V3 new tab: 11 curated feeds + 3 keyless APIs, offline reader with Library and tags, Rooms, Stillwater, Worlds, workspace-aware tabs and sessions, Quick Capture, Sidekick, Focus Review, optional off-by-default Cove Mind, and procedural focus audio. Cove 1.0.0 “Horizon” — 2027 Edition: 139.4 KB initial path / 289.2 KB total runtime gzipped, zero telemetry, no account. Apache-2.0.
 ```
 
 Shorter alternative:
@@ -106,7 +106,7 @@ Notes outline (released v1.0.0):
 - 2027 Edition website at https://devanimecx.github.io/cove/: launch effects, interactive install wizard, privacy ledger, docs hub, compare, FAQ, changelog, JSON-LD, sitemap, robots.txt, Atom feed, facts.json, llms.txt, and llms-full.txt
 
 ## Measurements (v1.0.0 build)
-- 139.3 KB initial new-tab path (140 KB limit) / 30.0 KB largest lazy surface (45 KB limit) / 41.6 KB Everywhere entry (45 KB limit) / 1.7 KB background (10 KB limit) / 289.2 KB total runtime including Everywhere (320 KB limit), gzipped JS + CSS
+- 139.4 KB initial new-tab path (140 KB limit) / 30.0 KB largest lazy surface (45 KB limit) / 41.5 KB Everywhere entry (45 KB limit) / 1.7 KB background (10 KB limit) / 289.2 KB total runtime including Everywhere (320 KB limit), gzipped JS + CSS
 - 149 unit tests across 21 files + 3 integration audits + 17 site tests + 41 Playwright E2E/axe tests (47 including 6 platform-specific visual baselines)
 - Manifest V3, strict CSP, no inline script; automated axe checks only, not a formal WCAG audit
 

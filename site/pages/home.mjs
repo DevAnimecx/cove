@@ -297,7 +297,7 @@ export function renderHome(ctx) {
             <div class="metric__value"><span data-count="${METRICS.initialPath.value}" data-decimals="1">${METRICS.initialPath.value}</span><small>${METRICS.initialPath.unit}</small></div>
             <p class="metric__label">${METRICS.initialPath.label}</p>
             <p class="metric__note">${METRICS.initialPath.note} · limit ${METRICS.initialPath.limit}</p>
-            <progress class="meter" value="139.3" max="140" aria-label="Initial new-tab path: 139.3 KB of a 140 KB limit">139.3 KB of 140 KB</progress>
+            <progress class="meter" value="139.4" max="140" aria-label="Initial new-tab path: 139.4 KB of a 140 KB limit">139.4 KB of 140 KB</progress>
           </article>
           <article class="metric" data-reveal data-reveal-delay="70">
             <div class="metric__value"><span data-count="${METRICS.largestLazy.value}" data-decimals="1">${METRICS.largestLazy.value}</span><small>${METRICS.largestLazy.unit}</small></div>
@@ -309,7 +309,7 @@ export function renderHome(ctx) {
             <div class="metric__value"><span data-count="${METRICS.everywhereEntry.value}" data-decimals="1">${METRICS.everywhereEntry.value}</span><small>${METRICS.everywhereEntry.unit}</small></div>
             <p class="metric__label">${METRICS.everywhereEntry.label}</p>
             <p class="metric__note">${METRICS.everywhereEntry.note} · limit ${METRICS.everywhereEntry.limit}</p>
-            <progress class="meter" value="41.6" max="45" aria-label="Everywhere entry: 41.6 KB of a 45 KB limit">41.6 KB of 45 KB</progress>
+            <progress class="meter" value="41.5" max="45" aria-label="Everywhere entry: 41.5 KB of a 45 KB limit">41.5 KB of 45 KB</progress>
           </article>
           <article class="metric" data-reveal data-reveal-delay="210">
             <div class="metric__value"><span data-count="${METRICS.background.value}" data-decimals="1">${METRICS.background.value}</span><small>${METRICS.background.unit}</small></div>

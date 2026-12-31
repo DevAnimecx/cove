@@ -69,7 +69,7 @@ Do not use more than two families in one asset. Do not use all caps for long hea
 | :--- | :--- |
 | Calm, specific, quietly confident | Hype, urgency, growth language |
 | "Cove keeps your tabs healthy." | "Revolutionary AI tab optimizer!" |
-| "139.3 KB initial new-tab path, 289.2 KB total runtime, measured." | "The smallest extension ever." |
+| "139.4 KB initial new-tab path, 289.2 KB total runtime, measured." | "The smallest extension ever." |
 | "No account, no analytics, no Cove server." | "0 network calls." |
 | "Designed for focus." | "Clinically proven to double focus." |
 | "11 curated feeds + 3 APIs." | "20+ premium sources." |
@@ -101,7 +101,7 @@ Short bio:
 
 Launch line:
 
-> A new tab should give you a place to think, not another feed to scroll. Cove 1.0.0 “Horizon” — 2027 Edition is open source, local-first, and 139.3 KB gzipped on the initial new-tab path (289.2 KB total runtime). Install it at https://devanimecx.github.io/cove/install/
+> A new tab should give you a place to think, not another feed to scroll. Cove 1.0.0 “Horizon” — 2027 Edition is open source, local-first, and 139.4 KB gzipped on the initial new-tab path (289.2 KB total runtime). Install it at https://devanimecx.github.io/cove/install/
 
 ## Licensing of brand assets
 

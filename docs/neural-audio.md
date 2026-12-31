@@ -77,7 +77,7 @@ If you experience discomfort, dizziness, tinnitus, or headache, stop using the a
 - Oscillators and gains are torn down when a mode changes or audio stops.
 - The analyser reads a byte frequency array only while the visualizer is visible.
 
-The engine is deliberately small enough to stay inside the split code budgets (released v1.0.0 build: 139.3 KB initial new-tab path, 289.2 KB total runtime including Everywhere, with the Sound Sanctuary lazy surface at 4.9 KB). If you add a mode or texture, measure the bundle with `npm run budget` and test cleanup.
+The engine is deliberately small enough to stay inside the split code budgets (released v1.0.0 build: 139.4 KB initial new-tab path, 289.2 KB total runtime including Everywhere, with the Sound Sanctuary lazy surface at 4.9 KB). If you add a mode or texture, measure the bundle with `npm run budget` and test cleanup.
 
 ## Adding a mode
 

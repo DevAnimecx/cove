@@ -92,7 +92,7 @@ export const FAQ = [
     id: 'size',
     category: 'Features',
     q: 'How large is Cove?',
-    a: 'On the 1.0.0 release build, the gzipped initial new-tab path is 139.3 KB (limit 140 KB), the largest lazy surface is Settings Studio at 30.0 KB (limit 45 KB), the Everywhere entry is 41.6 KB (limit 45 KB, plus a 0.7 KB service worker), the background worker is 1.7 KB (limit 10 KB), and total runtime is 289.2 KB including Everywhere (limit 320 KB). These are runtime code weights, not download sizes: the full archive also includes local wallpapers and fonts.'
+    a: 'On the 1.0.0 release build, the gzipped initial new-tab path is 139.4 KB (limit 140 KB), the largest lazy surface is Settings Studio at 30.0 KB (limit 45 KB), the Everywhere entry is 41.5 KB (limit 45 KB, plus a 0.7 KB service worker), the background worker is 1.7 KB (limit 10 KB), and total runtime is 289.2 KB including Everywhere (limit 320 KB). These are runtime code weights, not download sizes: the full archive also includes local wallpapers and fonts.'
   },
   {
     id: 'paywalls',

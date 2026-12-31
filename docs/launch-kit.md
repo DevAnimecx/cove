@@ -12,7 +12,7 @@ This is a practical launch plan for Cove, not a promise of virality. The goal is
 
 **Problem:** Browser start pages are ad portals, wallpaper subscriptions, or unread-count inboxes. Focus apps and readers live in separate tabs with separate accounts.
 
-**Solution:** Cove puts a quiet workspace, a small newsroom, an offline reader, a Pomodoro timer, and procedural sound in one Manifest V3 extension, with an optional installable offline companion (Cove Everywhere) and an optional off-by-default AI bridge (Cove Mind) that only talks to an endpoint you configure. It stores data locally, ships **139.3 KB** on the gzipped initial new-tab path (**289.2 KB** total runtime, including the 41.6 KB Everywhere entry) in the released v1.0.0 build, and can be audited.
+**Solution:** Cove puts a quiet workspace, a small newsroom, an offline reader, a Pomodoro timer, and procedural sound in one Manifest V3 extension, with an optional installable offline companion (Cove Everywhere) and an optional off-by-default AI bridge (Cove Mind) that only talks to an endpoint you configure. It stores data locally, ships **139.4 KB** on the gzipped initial new-tab path (**289.2 KB** total runtime, including the 41.5 KB Everywhere entry) in the released v1.0.0 build, and can be audited.
 
 **Proof:** Apache-2.0, **149 unit tests across 21 files**, **3 integration audits**, **17 site tests**, **41 Playwright E2E/axe tests** (47 with 6 visual baselines), split code budgets (140 KB initial / 45 KB per lazy surface / 45 KB Everywhere entry / 10 KB background / 320 KB total), documented network ledger, and a static website with no remote scripts, fonts, analytics, or cookies.
 
@@ -161,8 +161,8 @@ Web Audio focus engine with six textures.
 It has no account, no analytics, and no Cove server. Optional AI (Cove Mind) is off
 by default and only contacts an endpoint you configure; there is also a separate
 offline companion PWA (Cove Everywhere) for reading, capture, and notes. In the
-released v1.0.0 build, the initial new-tab path is 139.3 KB gzipped (289.2 KB total
-runtime including the 41.6 KB Everywhere entry) against split CI budgets of 140 KB
+released v1.0.0 build, the initial new-tab path is 139.4 KB gzipped (289.2 KB total
+runtime including the 41.5 KB Everywhere entry) against split CI budgets of 140 KB
 initial, 45 KB per surface and 320 KB total. Data lives in chrome.storage.local and
 IndexedDB. The privacy ledger lists every network destination. The static site
 has no remote scripts, fonts, analytics, or cookies.
@@ -194,8 +194,8 @@ Happy to answer architecture questions or hear what would make it a daily driver
 ```text
 Cove 1.0.0 "Horizon" (2027 Edition) is out: a local-first new tab with a small RSS
 newsroom, offline reader, focus timer, and procedural sound. No account, no
-analytics, no Cove server. Released 2026-12-29: 139.3 KB initial new-tab path,
-289.2 KB total runtime (including the 41.6 KB Everywhere PWA entry), gzipped.
+analytics, no Cove server. Released 2026-12-29: 139.4 KB initial new-tab path,
+289.2 KB total runtime (including the 41.5 KB Everywhere PWA entry), gzipped.
 Apache-2.0.
 
 Install: https://devanimecx.github.io/cove/install/
