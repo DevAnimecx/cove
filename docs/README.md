@@ -2,7 +2,7 @@
 
 Cove is a local-first Manifest V3 new tab for people who want a quieter browser start page without giving up useful tools. This directory is the source of truth for how it works, what it stores, how it is tested, and how it is released.
 
-> **Product status:** **Cove 1.0.0 “Horizon” — 2027 Edition** is released (tag `v1.0.0`, released **2026-12-29**). It ships the complete Horizon M0–M8 program (split budgets, Stillwater, Rooms, Layout 2.0, Worlds, Studio Gallery, workspace-aware tabs and sessions, Quick Capture, Sidekick, Focus Review, Library and Reader typography, optional off-by-default Cove Mind, Welcome tour, the cleaner side dock, and the separate Cove Everywhere PWA companion; settings schema v11, backup schema v8, 12 Settings sections) plus the 2027 Edition website at <https://devanimecx.github.io/cove/>. “2027 Edition” is an edition label, not a future release date. Features that are planned, partial, or browser-dependent are labelled as such. Manual install only: Cove is not on the Chrome Web Store or Firefox Add-ons.
+> **Product status:** **Cove 1.0.0 “Horizon” — 2027 Edition** is released (tag `v1.0.0`, released **2026-12-29**). It ships the complete Horizon M0–M8 program (split budgets, Stillwater, Rooms, Layout 2.0, Worlds, Studio Gallery, workspace-aware tabs and sessions, Quick Capture, Sidekick, Focus Review, Library and Reader typography, optional off-by-default Cove Mind, Welcome tour, the cleaner side dock, and the separate Cove Everywhere PWA companion; settings schema v11, backup schema v8, 12 Settings sections) plus the 2027 Edition website at <https://appcove.vercel.app/> (a separate `cove-landing` Next.js project; the old GitHub Pages site was removed). “2027 Edition” is an edition label, not a future release date. Features that are planned, partial, or browser-dependent are labelled as such. Manual install only: Cove is not on the Chrome Web Store or Firefox Add-ons.
 
 ## Start here
 
@@ -21,7 +21,7 @@ Cove is a local-first Manifest V3 new tab for people who want a quieter browser 
 | Contribute code or docs | [Contributing](contributing.md) |
 | Report a vulnerability | [Security](security.md) |
 | Position or launch the project | [SEO, GEO, and AIO](seo-aeo.md), [Launch kit](launch-kit.md) |
-| Use or install Cove | [Website](https://devanimecx.github.io/cove/) · [Install wizard](https://devanimecx.github.io/cove/install/) |
+| Use or install Cove | [Website](https://appcove.vercel.app/) · [Install guide](https://appcove.vercel.app/install) |
 
 ## Documentation map
 
@@ -53,7 +53,6 @@ Cove is a local-first Manifest V3 new tab for people who want a quieter browser 
 - [Releasing](releasing.md) - versioning, packaging, checksums, and CI.
 - [Contributing](contributing.md) - setup, conventions, and review expectations.
 - [SEO, GEO, and AIO](seo-aeo.md) - structured data, answer-first content, AI crawler policy, and discovery.
-- [SEO assets](../assets/seo/README.md) - `llms.txt`, structured data, and crawler files, synced from `site/` by `npm run sync:seo`.
 - [Launch kit](launch-kit.md) - launch narrative, channels, and assets.
 - [Launch checklist](launch-checklist.md) - the v1.0.0 web, package, and deployment sign-off list.
 - [Repo metadata](repo-metadata.md) - GitHub About text, topics, and social preview copy.

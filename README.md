@@ -13,21 +13,21 @@ Curated reading, an offline article reader, a tab workspace, a Pomodoro timer, a
 
 [![CI](https://github.com/DevAnimecx/cove/actions/workflows/ci-release.yml/badge.svg)](https://github.com/DevAnimecx/cove/actions/workflows/ci-release.yml)
 [![Release](https://img.shields.io/github/v/release/DevAnimecx/cove?style=flat-square&label=release&color=5b8def)](https://github.com/DevAnimecx/cove/releases/latest)
-[![Website](https://img.shields.io/badge/website-devanimecx.github.io%2Fcove-0f766e?style=flat-square)](https://devanimecx.github.io/cove/)
+[![Website](https://img.shields.io/badge/website-appcove.vercel.app-0f766e?style=flat-square)](https://appcove.vercel.app/)
 [![License](https://img.shields.io/github/license/DevAnimecx/cove?style=flat-square&color=0f766e)](LICENSE)
 [![Runtime](https://img.shields.io/badge/runtime-139.4%20KB%20initial%20path-7c3aed?style=flat-square)](docs/performance.md)
 [![Manifest V3](https://img.shields.io/badge/manifest-v3-1d4ed8?style=flat-square)](https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3)
 [![Telemetry](https://img.shields.io/badge/telemetry-none-0f766e?style=flat-square)](docs/privacy.md)
 
-[**Website**](https://devanimecx.github.io/cove/) · [**Install**](https://devanimecx.github.io/cove/install/) · [**Releases**](https://github.com/DevAnimecx/cove/releases/latest) · [**Documentation**](docs/README.md) · [**Privacy**](docs/privacy.md) · [**Security**](SECURITY.md) · [**Changelog**](CHANGELOG.md)
+[**Website**](https://appcove.vercel.app/) · [**Install**](https://appcove.vercel.app/install) · [**Releases**](https://github.com/DevAnimecx/cove/releases/latest) · [**Documentation**](docs/README.md) · [**Privacy**](docs/privacy.md) · [**Security**](SECURITY.md) · [**Changelog**](CHANGELOG.md)
 
 </div>
 
-<img src="assets/screenshots/newtab-dark.png" alt="Cove new tab in Midnight Dark: clock, search, weather, focus timer, notes, reading list, and tab health in a calm Bento grid" width="100%" />
+<img src="assets/screenshots/newtab-dark.png" alt="Cove new tab in Smoked Dark: clock, search, weather, focus timer, notes, reading list, and tab health in a calm Bento grid" width="100%" />
 
 <div align="center">
 
-<sub>**Cove 1.0.0 “Horizon” — 2027 Edition** is out · Apache-2.0 · manual install from the [website](https://devanimecx.github.io/cove/install/) or [GitHub Releases](https://github.com/DevAnimecx/cove/releases/latest) · not on extension stores yet</sub>
+<sub>**Cove 1.0.0 “Horizon” — 2027 Edition** is out · Apache-2.0 · manual install from the [website](https://appcove.vercel.app/install) or [GitHub Releases](https://github.com/DevAnimecx/cove/releases/latest) · not on extension stores yet</sub>
 
 </div>
 
@@ -51,13 +51,13 @@ Cove is not a cloud RSS service, does not bypass paywalls, and does not claim to
 | :--- | :--- |
 | **Product** | Browser new tab / workspace / RSS reader / focus timer |
 | **Release** | **1.0.0 “Horizon” — 2027 Edition**, released 2026-12-29 ([tag `v1.0.0`](https://github.com/DevAnimecx/cove/releases/tag/v1.0.0)) |
-| **Website** | <https://devanimecx.github.io/cove/> — install wizard, privacy ledger, docs hub, FAQ, changelog |
+| **Website** | <https://appcove.vercel.app/> — Horizon tour, live Discover preview, install guide, features and budgets, privacy ledger, changelog |
 | **Browsers** | Chrome, Brave, Arc, Edge (Chromium MV3) · Firefox 140+, Zen (Firefox MV3). Safari is not packaged in 1.0.0. |
 | **Runtime** | **139.4 KB** initial path / **30.0 KB** largest lazy surface / **41.5 KB** Everywhere entry / **1.7 KB** background / **289.2 KB** total runtime including Everywhere, gzipped JS + CSS on the 1.0.0 build; limits 140 KB initial, 45 KB per surface, 45 KB Everywhere entry, 10 KB background, 320 KB total |
 | **Data** | `chrome.storage.local` + IndexedDB; JSON export and import (backup schema v8, settings schema v11; includes Rooms, Layout 2.0, Worlds, reader preferences, Focus notes, and Read Later tags) |
 | **Privacy** | No account, no analytics, no Cove server; complete [network ledger](docs/privacy.md#network-ledger). Optional Cove Mind is off by default; Everywhere makes no network calls |
 | **License** | [Apache-2.0](LICENSE) — free to use, inspect, modify, and self-build |
-| **Install** | Manual install from the [install wizard](https://devanimecx.github.io/cove/install/) or [GitHub Releases](https://github.com/DevAnimecx/cove/releases/latest) — not on extension stores yet |
+| **Install** | Manual install from the [install guide](https://appcove.vercel.app/install) or [GitHub Releases](https://github.com/DevAnimecx/cove/releases/latest) — not on extension stores yet |
 
 ---
 
@@ -87,18 +87,18 @@ Cove 1.0.0 is the first stable release and ships the full Horizon program, plus 
 - **Library, reader typography, and optional Cove Mind** — local full-text search with tags, filters, offline badges, HTML export, and print; and an off-by-default, bring-your-own-endpoint AI bridge with explicit tasks, untrusted source wrapping, and confirmed note writes.
 - **Welcome tour & Cove Everywhere** — a first-run network-defaults tour with per-feature switches, and a separate installable offline PWA companion for reading, capture, and notes.
 - **Cleaner side dock** — a single-column navigation rail with a labelled **Cove tools** panel, count chips, keyboard hints, arrow-key navigation, `Esc` close, and focus restore.
-- **2027 Edition website** — a local-first static site at <https://devanimecx.github.io/cove/> with launch effects, an interactive install wizard, the complete privacy ledger, FAQ, structured data, `llms.txt`, and checksum-verified release downloads.
+- **2027 Edition website** — the separate `cove-landing` Next.js project at <https://appcove.vercel.app/> with a Horizon hero and screenshot tour, measured budgets, interactive workspace preview, live Discover preview, install guide, privacy and network ledger, changelog, and checksum-verified release downloads.
 
 ---
 
 ## Screenshots
 
-| The new tab — Midnight Dark | Cove Discover — a two-pane newsroom |
+| The new tab — Smoked Dark | Cove Discover — a two-pane newsroom |
 | :---: | :---: |
 | [![Cove new tab dark theme](assets/screenshots/newtab-dark.png)](assets/screenshots/newtab-dark.png) | [![Cove Discover feed with topics and story cards](assets/screenshots/discover.png)](assets/screenshots/discover.png) |
 | **Focus Sanctuary** | **Sound Sanctuary** |
 | [![Cove focus stage with Pomodoro, intention, and blocker](assets/screenshots/focus.png)](assets/screenshots/focus.png) | [![Cove procedural sound mixer](assets/screenshots/sound-sanctuary.png)](assets/screenshots/sound-sanctuary.png) |
-| **Settings Studio** | **Alabaster Light** |
+| **Settings Studio** | **Frosted Light** |
 | [![Cove twelve-section settings studio](assets/screenshots/settings-studio.png)](assets/screenshots/settings-studio.png) | [![Cove light theme new tab](assets/screenshots/newtab-light.png)](assets/screenshots/newtab-light.png) |
 
 ---
@@ -215,29 +215,24 @@ Cove is a poor fit if you need multi-device sync today, team feed workflows, a p
 
 ## Website — 2027 Edition
 
-The public site at **<https://devanimecx.github.io/cove/>** is generated from this repository by `scripts/build-site.mjs` into `site-dist/`. It is static, dependency-free, and local-first in the same sense as the extension:
+The public site at **<https://appcove.vercel.app/>** is a separate Next.js 15 project (`cove-landing`) deployed on Vercel. It is maintained separately from this repository; the earlier dependency-free static site deployed to GitHub Pages at `devanimecx.github.io/cove/` has been removed along with its sources, build scripts, tests, and workflow.
 
-- Pages: Home (launch effects, feature tour, screenshots, measured budgets), Install (interactive browser/OS wizard, one-line commands, checksums, troubleshooting), Privacy & network ledger, Docs, Compare, FAQ, Changelog, and a 404 page.
-- SEO/GEO/AIO: per-page canonical/OG/Twitter metadata and JSON-LD, `sitemap.xml`, `robots.txt` (search and AI crawlers explicitly allowed), Atom `feed.xml`, `facts.json`, `structured-data.json`, `humans.txt`, `.well-known/security.txt`, `llms.txt`, and `llms-full.txt` — all generated from shared site data.
-- No cookies, analytics, remote fonts, remote scripts, remote images, or third-party requests. The theme toggle stores one preference in `localStorage` (`cove-site-theme`); the install wizard stores checklist progress locally (`cove-install-progress-v1`). Launch effects respect `prefers-reduced-motion`.
-- Release downloads are copied from `releases/` only when `release-manifest.json` matches the package version and every ZIP passes its SHA-256 check. The GitHub Pages workflow sets `COVE_REQUIRE_DOWNLOADS=1`, so deployment fails if a v1.0.0 download is missing or stale.
+- Pages: Home (Horizon hero, measured budgets, interactive workspace preview, `#horizon` screenshot tour, feature bento, comparison, downloads, FAQ), News (live hosted Discover preview), Install (browser-specific download and unpack steps, checksums, shortcuts, troubleshooting), Features (six core systems and verified budgets), Compare, Privacy (network defaults, permissions, storage, and the 17-row network ledger), and Changelog.
+- SEO/GEO/AIO: per-page canonical/OG/Twitter metadata and JSON-LD, `sitemap.xml`, `robots.txt`, `manifest.webmanifest`, `llms.txt`, `llms-full.txt`, `humans.txt`, `.well-known/security.txt`, and an Open Graph image route — all owned by `cove-landing`.
+- Hosting and privacy: Vercel serves the site and processes standard access logs. No first-party analytics, advertising scripts, or Cove account system are added. The hosted Discover preview fetches public feeds and proxies publisher images through its own API routes; the extension itself does not route traffic through the website.
+- Release downloads (`public/downloads/`) are copied from `releases/` and match the v1.0.0 artifacts and SHA-256 checksums.
 
-```bash
-npm run build:site      # render site-dist/ (local assets, pages, SEO files, verified downloads)
-npm run preview:site    # serve on http://localhost:4175 and http://localhost:4175/cove/
-npm run test:site       # 17 tests: links, heads, JSON-LD, no remote assets, checksums
-npm run sync:seo        # refresh assets/seo/structured-data.json, llms.txt, llms-full.txt
-```
+This repository no longer has website build scripts, site sources, or site tests.
 
 ---
 
 ## Install
 
-> **Status:** Cove 1.0.0 is installed manually. It is not on the Chrome Web Store or Firefox Add-ons yet. Do not trust a store listing claiming to be Cove. The [install wizard](https://devanimecx.github.io/cove/install/) walks through every step and shows SHA-256 checksums.
+> **Status:** Cove 1.0.0 is installed manually. It is not on the Chrome Web Store or Firefox Add-ons yet. Do not trust a store listing claiming to be Cove. The [install guide](https://appcove.vercel.app/install) walks through every step and shows SHA-256 checksums.
 
 ### Chrome, Brave, Arc, or Edge
 
-1. Download **[`cove-chrome-mv3-v1.0.0.zip`](https://github.com/DevAnimecx/cove/releases/latest)** (or the canonical `cove-chrome-mv3.zip`) from GitHub Releases, or use the [install wizard](https://devanimecx.github.io/cove/install/).
+1. Download **[`cove-chrome-mv3-v1.0.0.zip`](https://github.com/DevAnimecx/cove/releases/latest)** (or the canonical `cove-chrome-mv3.zip`) from GitHub Releases, or use the [install guide](https://appcove.vercel.app/install).
 2. Unzip it into a permanent folder.
 3. Open `chrome://extensions` (or `brave://extensions`, `arc://extensions`, `edge://extensions`) and enable **Developer mode**.
 4. Choose **Load unpacked** and select the unzipped folder (the one containing `manifest.json`).
@@ -270,7 +265,7 @@ Download the newer archive, unzip it over the existing folder, then press **Relo
 
 ### Verify a download
 
-Release archives include SHA-256 checksums and a manifest (`SHA256SUMS.txt`, `release-manifest.json`), also published at <https://devanimecx.github.io/cove/downloads/>:
+Release archives include SHA-256 checksums and a manifest (`SHA256SUMS.txt`, `release-manifest.json`), also published at <https://appcove.vercel.app/downloads/>:
 
 ```bash
 sha256sum -c SHA256SUMS.txt        # macOS/Linux
@@ -292,7 +287,7 @@ npm ci
 npm run dev
 ```
 
-Create and verify a release build, including the website:
+Create and verify a release build:
 
 ```bash
 npm run typecheck      # strict TypeScript check
@@ -300,12 +295,10 @@ npm test               # 149 unit tests across 21 files
 npm run build          # extension + Everywhere (dist-everywhere/) + Chrome/Firefox/source ZIPs + checksums
 npm run test:core      # 3 integration audits: MV3/CSP + lazy registry, product integrity, Everywhere
 npm run budget         # initial 140 KB, lazy 45 KB, Everywhere 45 KB, background 10 KB, total 320 KB
-npm run test:site      # 17 site tests (release download checksums run once archives exist)
-npm run build:site     # build the static website into site-dist/
 npm run test:e2e       # 41 Playwright smoke/M1–M6/Everywhere/axe tests against offline fixtures
 npm run test:visual    # 6 platform-specific visual baselines (47 Playwright tests total)
 npm run verify         # validate release artifacts (94 checks)
-npm run release:check  # chain typecheck, test, build, core, budget, site, E2E, verify (no visual)
+npm run release:check  # chain typecheck, test, build, core, budget, E2E, verify (no visual)
 ```
 
 The repository targets Node 22, uses Vite 6 and Svelte 5, and packages Chrome and Firefox variants with the same source. The [contributing guide](docs/contributing.md) covers layout, conventions, and the PR process.
@@ -314,7 +307,7 @@ The repository targets Node 22, uses Vite 6 and Svelte 5, and packages Chrome an
 
 ## Architecture
 
-Cove has no backend. The new tab is a Svelte application; a Manifest V3 service worker handles browser-level jobs; storage is split between `chrome.storage.local` and IndexedDB. A separate Vite build emits the Cove Everywhere PWA companion to `dist-everywhere/` with its own generated service worker. The static website is a third, dependency-free build into `site-dist/` that reads canonical facts from `site/data/`.
+Cove has no backend. The new tab is a Svelte application; a Manifest V3 service worker handles browser-level jobs; storage is split between `chrome.storage.local` and IndexedDB. A separate Vite build emits the Cove Everywhere PWA companion to `dist-everywhere/` with its own generated service worker. The public website is a separate `cove-landing` Next.js project on Vercel; it is not part of this build.
 
 ```mermaid
 flowchart LR
@@ -334,7 +327,6 @@ flowchart LR
     L --> M[Tabs, sessions, blocker, Capture to Cove]
     D <--> L
     O[Everywhere PWA + sw.js] --> G
-    P[Static site: site-dist/] --> Q[site/data + local assets + release ZIPs]
 ```
 
 - **Pre-paint boot** applies cached theme, font, scale, corner, and language attributes from `localStorage` before the app mounts. This prevents a white flash; it is not a literal zero-millisecond startup guarantee.
@@ -343,7 +335,7 @@ flowchart LR
 - **The worker stays small (1.7 KB).** It handles two context menus (**Save to Cove Read Later**, **Capture to Cove**), commands, 15-minute session snapshots, tab activity, and blocker rules. It does not fetch news, run the smart engine, or synthesize audio.
 - **Least-privilege manifest.** Cove requests `storage`, `tabs`, `tabGroups`, `contextMenus`, `declarativeNetRequest`/`declarativeNetRequestWithHostAccess`, and `alarms`. Saved sessions live in Cove storage and bookmark import reads a file you pick, so `chrome.sessions` and `chrome.bookmarks` are not requested.
 - **Separate companion build.** `npm run build:everywhere` emits `dist-everywhere/` (never inside the extension archive): `everywhere.webmanifest`, 192/512 icons, bundled fonts, and a generated `sw.js` that precaches 10 shell files. It shares validators/migrations and `CoveFullExport` JSON with the extension and uses no extension APIs.
-- **Single-source website.** `site/data/facts.mjs` and `site/data/faq.mjs` drive the pages, JSON-LD, `facts.json`, `llms.txt`, and `llms-full.txt`; `npm run sync:seo` keeps the repository-root SEO files aligned.
+- **Separate website project.** The public site lives in the separate `cove-landing` Next.js project; this repository ships only the extension, Everywhere companion, documentation, and release artifacts.
 
 Read the full [architecture](docs/architecture.md), [data model](docs/data-model.md), and [security model](docs/security.md).
 
@@ -351,7 +343,7 @@ Read the full [architecture](docs/architecture.md), [data model](docs/data-model
 
 ## Privacy and security
 
-Cove is **local-first, not network-silent**. The default build is a working newsroom, weather card, and favicon-rich workspace, so several network features are enabled by default. Each can be turned off, and the first-run **Welcome to Cove** tour presents those switches without making a request. Cove Everywhere makes no network calls at all. The website makes no network calls and loads no third-party assets.
+Cove is **local-first, not network-silent**. The default build is a working newsroom, weather card, and favicon-rich workspace, so several network features are enabled by default. Each can be turned off, and the first-run **Welcome to Cove** tour presents those switches without making a request. Cove Everywhere makes no network calls at all. The website is a separate Next.js project hosted on Vercel with no first-party analytics or Cove account; its hosted Discover preview fetches public feeds and proxies publisher images through its own API routes, and the extension does not route traffic through the website.
 
 **What never happens**
 
@@ -381,7 +373,7 @@ The installed extension checks the public latest GitHub release tag on a new tab
 
 Cove Mind sends only the selected source text (capped at 12,000 characters and wrapped in untrusted-data markers), the task instruction, and the model name, and only when you explicitly run Summarize, Action checklist, or Questions. An API key typed for the session is sent only as `Authorization: Bearer <key>`, kept in memory/`sessionStorage` (`cove:mind-key`), and never stored in settings or backups.
 
-Publishers and public services can see your IP address and request timing, like any web request. They do not receive a Cove identity or analytics payload. For the complete endpoint-level ledger, defaults, retention, and deletion steps, read [Privacy](docs/privacy.md) or the [website ledger](https://devanimecx.github.io/cove/privacy/).
+Publishers and public services can see your IP address and request timing, like any web request. They do not receive a Cove identity or analytics payload. For the complete endpoint-level ledger, defaults, retention, and deletion steps, read [Privacy](docs/privacy.md) or the [website ledger](https://appcove.vercel.app/privacy).
 
 Security reports should go through **GitHub Security Advisories**, not a public issue. See [SECURITY.md](SECURITY.md) and the [threat model](docs/security.md).
 
@@ -501,13 +493,13 @@ No. It is a procedural ambient synthesizer with adjustable modulation, not a med
 
 ### Is Cove on the Chrome Web Store or Firefox Add-ons?
 
-Not in `v1.0.0`. Installation is manual from the [website](https://devanimecx.github.io/cove/install/) or GitHub Releases. Store submission is a roadmap item, not a current claim.
+Not in `v1.0.0`. Installation is manual from the [website](https://appcove.vercel.app/install) or GitHub Releases. Store submission is a roadmap item, not a current claim.
 
 ### What does “2027 Edition” mean?
 
 It is the edition label for the Cove 1.0 release and its refreshed website and documentation. The release itself shipped on **2026-12-29**; “2027 Edition” is not a future release date.
 
-More answers: [FAQ](docs/faq.md) or the [website FAQ](https://devanimecx.github.io/cove/faq/).
+More answers: [FAQ](docs/faq.md) or the [website FAQ](https://appcove.vercel.app/#faq).
 
 ---
 
@@ -556,7 +548,7 @@ Licensed under the [Apache License, Version 2.0](LICENSE). You may use, modify, 
 
 **Cove** · _Your calm corner of the web._
 
-[Website](https://devanimecx.github.io/cove/) · [Source](https://github.com/DevAnimecx/cove) · [Releases](https://github.com/DevAnimecx/cove/releases) · [Issues](https://github.com/DevAnimecx/cove/issues) · [Discussions](https://github.com/DevAnimecx/cove/discussions) · [Security](SECURITY.md)
+[Website](https://appcove.vercel.app/) · [Source](https://github.com/DevAnimecx/cove) · [Releases](https://github.com/DevAnimecx/cove/releases) · [Issues](https://github.com/DevAnimecx/cove/issues) · [Discussions](https://github.com/DevAnimecx/cove/discussions) · [Security](SECURITY.md)
 
 [![Star History Chart](https://api.star-history.com/svg?repos=DevAnimecx/cove&type=Date)](https://star-history.com/#DevAnimecx/cove&Date)
 

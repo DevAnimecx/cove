@@ -55,7 +55,7 @@ The split code budgets cap the initial new-tab path at 140 KB gzipped, each lazy
 | Audio library | Four synthesized modes and six textures | A produced music or ambient library |
 | AI assistant | Optional bring-your-own-endpoint Cove Mind (off by default, three tasks) | Integrated assistants with bundled models |
 | Team collaboration | None | Shared workspace tools |
-| Store distribution | Manual install only in 1.0.0 ([install wizard](https://devanimecx.github.io/cove/install/)) | Products with store listings |
+| Store distribution | Manual install only in 1.0.0 ([install guide](https://appcove.vercel.app/install)) | Products with store listings |
 | Accessibility certification | No formal WCAG audit (automated axe checks only) | Audited productivity software |
 | Language coverage | Five locales, partial copy | Fully localized products |
 

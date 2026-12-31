@@ -21,12 +21,12 @@ The backup schema has its own `version` field: **8** in 1.0.0 (6 in the earlier 
 - [ ] Confirm `main` is green.
 - [ ] Review open security advisories.
 - [ ] Update `CHANGELOG.md` with user-visible changes.
-- [ ] Update relevant docs, the website (`site/data/facts.mjs`, `site/data/faq.mjs`), and screenshots.
+- [ ] Update relevant docs, screenshots, and the separate `cove-landing` website (`src/lib/release-data.ts`, `src/lib/faq-data.ts`, screenshots/downloads) when release facts change.
 - [ ] Check that the README claims still match the build.
 - [ ] Bump `version` in `package.json`.
 - [ ] Run `npm run sync:version` to update all three manifests.
 - [ ] Run `npm install` if dependencies changed, and commit the lockfile.
-- [ ] After building archives, run `npm run sync:seo` and `npm run build:site` so the site downloads and checksums stay current.
+- [ ] After building archives, update the static downloads and checksums in the separate `cove-landing` project (there is no site build in this repository).
 
 ### 2. Verify
 
@@ -37,28 +37,26 @@ npm test
 npm run build
 npm run test:core
 npm run budget
-npm run test:site
 npm run test:e2e
 npm run verify
 npm run test:visual   # run locally on UI changes; baselines are platform-specific
-npm run sync:seo -- --check
 ```
 
-`npm run release:check` chains typecheck, test, build, core, budget, site tests, e2e, and verify (without visual). `npm run build` runs the extension build, the Everywhere companion build (`dist-everywhere/`), and then `scripts/package-extensions.mjs`, which:
+`npm run release:check` chains typecheck, test, build, core, budget, e2e, and verify (without visual). `npm run build` runs the extension build, the Everywhere companion build (`dist-everywhere/`), and then `scripts/package-extensions.mjs`, which:
 
 - syncs the root manifest from `public/manifest.json`,
 - copies `dist/` to `unpacked-chrome-mv3/`,
 - creates the canonical and versioned Chrome ZIP,
 - stages a Firefox build with `manifest.firefox.json` and creates its ZIP,
-- creates a clean source ZIP excluding `node_modules`, `dist`, `dist-everywhere`, `site-dist`, `.git`, `unpacked-chrome-mv3`, `releases`, `test-results`, `playwright-report`, `blob-report`, and local caches,
+- creates a clean source ZIP excluding `node_modules`, `dist`, `dist-everywhere`, `.git`, `unpacked-chrome-mv3`, `releases`, `test-results`, `playwright-report`, `blob-report`, and local caches,
 - writes `SHA256SUMS.txt` and `release-manifest.json`,
 - copies the archives into `public/downloads/` and `dist/downloads/` for the web preview.
 
-The extension ZIPs are built from `dist/` only; `dist-everywhere/` is a separate output and must not be copied into `dist/` or the extension archives. The source ZIP includes the Everywhere sources (`everywhere/`, `src/everywhere/`, `vite.everywhere.config.ts`), so anyone can build it with `npm run build:everywhere`. The website is built separately with `npm run build:site` into `site-dist/`; the source packager skips `site-dist/`, `test-results/`, `playwright-report/`, and `blob-report/`, and the Pages workflow runs `COVE_REQUIRE_DOWNLOADS=1 npm run build:site` so deployment fails if the v1.0.0 archives are missing or checksums do not match.
+The extension ZIPs are built from `dist/` only; `dist-everywhere/` is a separate output and must not be copied into `dist/` or the extension archives. The source ZIP includes the Everywhere sources (`everywhere/`, `src/everywhere/`, `vite.everywhere.config.ts`), so anyone can build it with `npm run build:everywhere`. The source packager skips `test-results/`, `playwright-report/`, and `blob-report/`. The public website is a separate `cove-landing` Next.js project deployed on Vercel; this repository no longer builds or deploys a site.
 
-`npm run verify` checks the manifest, CSP, icons, wallpapers, archives, checksums, and release manifest. `npm run test:site` runs the 17 static-site checks (pages, metadata, local-only assets, JSON-LD/FAQ parity, SEO file sync, download checksums when archives exist). `npm run test:e2e` runs the Playwright smoke, Horizon M1–M6, Everywhere, and axe accessibility suites (41 tests) against the two production preview servers (extension on 4173, Everywhere on 4174) with offline fixtures; install Playwright Chromium once with `npx playwright install chromium`.
+`npm run verify` checks the manifest, CSP, icons, wallpapers, archives, checksums, and release manifest. `npm run test:e2e` runs the Playwright smoke, Horizon M1-M6, Everywhere, and axe accessibility suites (41 tests) against the two production preview servers (extension on 4173, Everywhere on 4174) with offline fixtures; install Playwright Chromium once with `npx playwright install chromium`.
 
-For the website, also run `npm run build:site` and `npm run preview:site` (port 4175, mounts both `/` and `/cove/`). Release metadata lives in `releases/release-manifest.json`; the site's install page reads sizes and SHA-256 checksums from it, and `npm run sync:seo` keeps root `llms.txt`, `llms-full.txt`, and `assets/seo/structured-data.json` aligned with the site sources.
+Release metadata lives in `releases/release-manifest.json`. When a new version ships, refresh the matching archives, checksums, `llms.txt`/`llms-full.txt`, and release facts in the separate `cove-landing` project.
 
 ### 3. Manual QA
 

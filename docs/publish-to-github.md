@@ -33,10 +33,8 @@ This runbook assumes the repository already exists on GitHub and is empty (or sa
    npm run build
    npm run test:core
    npm run budget
-   npm run test:site
    npm run test:e2e
    npm run verify
-   npm run build:site
    ```
 
 5. Confirm no local-only or secret files are tracked:
@@ -95,7 +93,7 @@ git tag -a v1.0.0 -m "Cove 1.0.0 Horizon - 2027 Edition"
 git push origin v1.0.0
 ```
 
-The tag starts the release job in `.github/workflows/ci-release.yml`. It publishes the verified Chrome ZIP, Firefox ZIP, source ZIP, checksums, and release manifest. Pushing `main` also triggers `.github/workflows/pages.yml`, which builds and deploys the static website to GitHub Pages at <https://devanimecx.github.io/cove/> (enable Pages with **Source: GitHub Actions** once in repository settings).
+The tag starts the release job in `.github/workflows/ci-release.yml`. It publishes the verified Chrome ZIP, Firefox ZIP, source ZIP, checksums, and release manifest. The old GitHub Pages workflow and site were removed; the public website is the separate `cove-landing` Next.js project deployed on Vercel at <https://appcove.vercel.app/>.
 
 If the workflow does not attach the source ZIP, add `releases/cove-github-source-v1.0.0.zip` manually to the release.
 
@@ -127,9 +125,9 @@ Goal: publish the finished, verified project to https://github.com/DevAnimecx/co
 Steps:
 2. Run `git status --short` and `git log --oneline -5`. Report the branch, the number of commits, and any uncommitted files.
 2. Do not delete or overwrite user changes. If there are uncommitted changes, inspect them and commit them with a Conventional Commit message that describes the real work.
-3. Run the release gates: `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, `npm run test:core`, `npm run budget`, `npm run test:site`, `npm run test:e2e`, `npm run verify`, `npm run build:site` (or `npm run release:check` for the non-visual chain, then `npm run build:site`). If any command fails, stop and report the exact errors. Do not claim success without the command output.
+3. Run the release gates: `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, `npm run test:core`, `npm run budget`, `npm run test:e2e`, `npm run verify` (or `npm run release:check` for the non-visual chain). If any command fails, stop and report the exact errors. Do not claim success without the command output.
 4. Confirm `package.json` version, `public/manifest.json`, `manifest.json`, and `manifest.firefox.json` agree. Run `npm run sync:version` if they do not.
-5. Confirm `README.md`, `docs/`, `llms.txt`, `humans.txt`, `.well-known/security.txt`, and `assets/seo/structured-data.json` exist.
+5. Confirm `README.md`, `docs/`, and `.well-known/security.txt` exist.
 6. Add the remote if needed:
    `git remote add origin https://github.com/DevAnimecx/cove.git`
    If origin exists, run `git remote set-url origin https://github.com/DevAnimecx/cove.git`.
@@ -146,8 +144,8 @@ Constraints:
 
 ## After the push
 
-- Set About, topics, Website (`https://devanimecx.github.io/cove/`), and social preview using [Repo metadata](repo-metadata.md).
-- Enable GitHub Pages with **Source: GitHub Actions** so `.github/workflows/pages.yml` can deploy the site.
+- Set About, topics, Website (`https://appcove.vercel.app/`), and social preview using [Repo metadata](repo-metadata.md).
+- Keep GitHub Pages disabled for this repository (the old Pages site and workflow were removed); the website lives in the separate `cove-landing` project on Vercel.
 - Verify the release assets, checksums, and the live website pages/downloads.
 - Pin the start-here issue.
 - Enable Discussions.

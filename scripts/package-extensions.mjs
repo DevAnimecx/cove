@@ -89,7 +89,6 @@ const skipRootDirs = new Set([
   'node_modules',
   'dist',
   'dist-everywhere',
-  'site-dist',
   '.git',
   'unpacked-chrome-mv3',
   'releases',

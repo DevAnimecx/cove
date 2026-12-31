@@ -34,7 +34,7 @@ Chrome, Brave, Arc, Edge, Firefox 140+, and Zen are the supported targets. Chrom
 
 ## Is Cove on the Chrome Web Store or Firefox Add-ons?
 
-Not in `1.0.0`. Installation is manual: use the [website install wizard](https://devanimecx.github.io/cove/install/) or download the release archive, unzip it, and load it as an unpacked extension. Store submission is a roadmap item, not a current claim. Check the repository releases or the website for the latest package and checksums.
+Not in `1.0.0`. Installation is manual: use the [website install guide](https://appcove.vercel.app/install) or download the release archive, unzip it, and load it as an unpacked extension. Store submission is a roadmap item, not a current claim. Check the repository releases or the website for the latest package and checksums.
 
 ## How large is Cove?
 
@@ -118,7 +118,7 @@ It is the edition label for Cove 1.0.0, its refreshed website, and its documenta
 
 ## Does the website track visitors?
 
-No. <https://devanimecx.github.io/cove/> is static, sets no cookies, runs no analytics, and loads no remote fonts, scripts, images, or other third-party assets. Theme preference (`cove-site-theme`) and install checklist progress (`cove-install-progress-v1`) stay in your browser’s `localStorage`.
+No first-party analytics, advertising scripts, or Cove account system are added to <https://appcove.vercel.app/>. It is a Next.js site hosted on Vercel, which processes standard access logs (such as IP address, user agent, and requested URL) to serve and protect the site. Its hosted Discover preview fetches public feeds and proxy publisher images through its own API routes; the extension itself does not route traffic through the website.
 
 ## Can I use Cove commercially?
 

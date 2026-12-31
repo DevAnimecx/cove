@@ -26,8 +26,6 @@
 - [ ] `npm run build`
 - [ ] `npm run test:core`
 - [ ] `npm run budget`
-- [ ] `npm run test:site` (and `npm run build:site` when site or release assets change)
-- [ ] `npm run sync:seo -- --check` when facts, FAQ, metrics, or release metadata change
 - [ ] `npm run verify`
 - [ ] Tested in Chrome / Brave / Arc / Edge
 - [ ] Tested in Firefox / Zen

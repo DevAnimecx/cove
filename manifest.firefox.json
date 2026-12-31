@@ -3,7 +3,7 @@
   "name": "Cove — Calm New Tab",
   "short_name": "Cove",
   "version": "1.0.0",
-  "homepage_url": "https://devanimecx.github.io/cove/",
+  "homepage_url": "https://appcove.vercel.app/",
   "description": "Your calm corner of the web. Local-first workspace, offline reader, focus timer, procedural sound. No account, no telemetry.",
   "browser_specific_settings": {
     "gecko": {

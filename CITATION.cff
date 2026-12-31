@@ -9,8 +9,8 @@ abstract: >-
   Library, an offline RSS reader, procedural Web Audio focus soundscapes, optional
   off-by-default Cove Mind with a user-configured endpoint, and the separate offline
   Cove Everywhere PWA companion. No account, no analytics, no Cove server. Released
-  2026-12-29; “2027 Edition” is a product edition label. Documentation and an install
-  wizard are at https://devanimecx.github.io/cove/.
+  2026-12-29; “2027 Edition” is a product edition label. Downloads, install steps, and
+  documentation are at https://appcove.vercel.app/.
 authors:
   - family-names: "DevAnimecx"
     given-names: "Cove Open Source Project"
@@ -19,7 +19,7 @@ authors:
 type: software
 license: Apache-2.0
 repository-code: "https://github.com/DevAnimecx/cove"
-url: "https://devanimecx.github.io/cove/"
+url: "https://appcove.vercel.app/"
 version: "1.0.0"
 date-released: "2026-12-29"
 keywords:

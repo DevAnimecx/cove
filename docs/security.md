@@ -119,7 +119,7 @@ We aim to acknowledge within 48 hours and to ship a fix or mitigation as soon as
 - Release archives are generated from a clean build and accompanied by SHA-256 checksums.
 - GitHub Actions use pinned major versions; maintainers should review action updates.
 
-**Residual risk:** no reproducible-build attestation or code signing is shipped in `v0.1.3` or `1.0.0`; both are manual installs. Verify checksums from `releases/SHA256SUMS.txt` / the [website install page](https://devanimecx.github.io/cove/install/) and build from source if you need a stronger guarantee.
+**Residual risk:** no reproducible-build attestation or code signing is shipped in `v0.1.3` or `1.0.0`; both are manual installs. Verify checksums from `releases/SHA256SUMS.txt` / the [website install page](https://appcove.vercel.app/install) and build from source if you need a stronger guarantee.
 
 ### Local attacker with profile access
 

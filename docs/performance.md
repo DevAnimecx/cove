@@ -165,7 +165,6 @@ npm test
 npm run build
 npm run test:core
 npm run budget
-npm run test:site
 npm run test:e2e
 npm run verify
 npm run test:visual   # local UI-change gate

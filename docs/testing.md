@@ -12,7 +12,6 @@ Cove uses a small, fast test pyramid: pure unit tests for logic, three integrati
 | Browser E2E + a11y | `npm run test:e2e` | 41 tests: 6 smoke + 5 M1 + 4 M2 + 4 M3 + 3 M4 + 2 M5 + 5 M6 + 5 Everywhere + 7 axe (Chromium) | ~1-2 minutes local, depending on load |
 | Visual baselines | `npm run test:visual` | 6 snapshots (platform-specific) | ~8 seconds local |
 | TypeScript | `npm run typecheck` | project + node config | depends on machine |
-| Site tests | `npm run test:site` | 17 tests (pages, metadata, local-only assets, JSON-LD/FAQ parity, SEO sync, downloads) | under a second |
 | Release verification | `npm run verify` | 94 artifact checks | under a second |
 
 `npx playwright test` lists **47 tests** including the 6 `@visual` snapshots. Counts are from the released v1.0.0 build (Cove 1.0.0 “Horizon” — 2027 Edition). Update this table when the suites change.
