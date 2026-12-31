@@ -6,17 +6,20 @@
 
 ### Your calm corner of the web.
 
-A local-first new tab for Chrome, Brave, Arc, Edge, Firefox, and Zen.  
+**Cove 1.0.0 “Horizon” — 2027 Edition** · Released 2026-12-29 · Apache-2.0
+
+A local-first new tab for Chrome, Brave, Arc, Edge, Firefox 140+, and Zen.  
 Curated reading, an offline article reader, a tab workspace, a Pomodoro timer, and procedural focus audio — without an account or a Cove server. Optional AI is off by default, and a separate installable offline companion (Cove Everywhere) covers reading, capture, and notes.
 
 [![CI](https://github.com/DevAnimecx/cove/actions/workflows/ci-release.yml/badge.svg)](https://github.com/DevAnimecx/cove/actions/workflows/ci-release.yml)
 [![Release](https://img.shields.io/github/v/release/DevAnimecx/cove?style=flat-square&label=release&color=5b8def)](https://github.com/DevAnimecx/cove/releases/latest)
+[![Website](https://img.shields.io/badge/website-devanimecx.github.io%2Fcove-0f766e?style=flat-square)](https://devanimecx.github.io/cove/)
 [![License](https://img.shields.io/github/license/DevAnimecx/cove?style=flat-square&color=0f766e)](LICENSE)
 [![Runtime](https://img.shields.io/badge/runtime-139.3%20KB%20initial%20path-7c3aed?style=flat-square)](docs/performance.md)
 [![Manifest V3](https://img.shields.io/badge/manifest-v3-1d4ed8?style=flat-square)](https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3)
 [![Telemetry](https://img.shields.io/badge/telemetry-none-0f766e?style=flat-square)](docs/privacy.md)
 
-[**Install**](https://github.com/DevAnimecx/cove/releases/latest) · [**Documentation**](docs/README.md) · [**Screenshots**](#screenshots) · [**Privacy**](docs/privacy.md) · [**Security**](SECURITY.md) · [**Changelog**](CHANGELOG.md)
+[**Website**](https://devanimecx.github.io/cove/) · [**Install**](https://devanimecx.github.io/cove/install/) · [**Releases**](https://github.com/DevAnimecx/cove/releases/latest) · [**Documentation**](docs/README.md) · [**Privacy**](docs/privacy.md) · [**Security**](SECURITY.md) · [**Changelog**](CHANGELOG.md)
 
 </div>
 
@@ -24,7 +27,7 @@ Curated reading, an offline article reader, a tab workspace, a Pomodoro timer, a
 
 <div align="center">
 
-<sub>**Cove v0.1.3** is the last tagged release · Apache-2.0 · pre-1.0, usable today · unreleased Horizon M0–M8 on `main` · manual install while store packaging is on the roadmap</sub>
+<sub>**Cove 1.0.0 “Horizon” — 2027 Edition** is out · Apache-2.0 · manual install from the [website](https://devanimecx.github.io/cove/install/) or [GitHub Releases](https://github.com/DevAnimecx/cove/releases/latest) · not on extension stores yet</sub>
 
 </div>
 
@@ -34,7 +37,7 @@ Curated reading, an offline article reader, a tab workspace, a Pomodoro timer, a
 
 **Cove is a free, open-source browser new tab that combines a quiet workspace, a local-first RSS newsroom, an offline article reader, and focus tools in one Manifest V3 extension.** It is built with Svelte 5 and TypeScript, stores its data in your browser profile, and does not require an account, a subscription, or a Cove sync service. Optional AI (**Cove Mind**) is off by default and only ever contacts an endpoint you configure; a separate installable offline PWA companion (**Cove Everywhere**) covers reading, capture, and notes without extension APIs or network calls.
 
-Most start pages are built to keep you there. Cove is built to get you where you were going: a clock, search, the handful of links you actually use, a small reading room, and a focus timer. Discover aggregates 11 curated RSS/Atom sources plus 3 keyless public APIs, ranks stories with an on-device model, and caches up to 120 full articles for offline reading. Quick Capture, Sidekick, Focus Review, Library, reader typography, and a Welcome tour round out the workspace; your first run explains the network defaults with per-feature switches.
+Most start pages are built to keep you there. Cove is built to get you where you were going: a clock, search, the handful of links you actually use, a small reading room, and a focus timer. Discover aggregates 11 curated RSS/Atom sources plus 3 keyless public APIs, ranks stories with an on-device model, and caches up to 120 full articles for offline reading. Quick Capture, Sidekick, Focus Review, Library, reader typography, a cleaner side dock, Rooms, Worlds, and a Welcome tour round out the workspace; your first run explains the network defaults with per-feature switches.
 
 Cove is not a cloud RSS service, does not bypass paywalls, and does not claim to be the smallest extension ever shipped. It is a deliberately constrained local tool with a documented network ledger and split code budgets: 140 KB for the initial new tab, 45 KB per lazy surface, 45 KB for the Everywhere entry, 10 KB for the background worker, and 320 KB total runtime including Everywhere.
 
@@ -47,13 +50,14 @@ Cove is not a cloud RSS service, does not bypass paywalls, and does not claim to
 | | |
 | :--- | :--- |
 | **Product** | Browser new tab / workspace / RSS reader / focus timer |
-| **Status** | `v0.1.3` tagged, pre-1.0 — Horizon M0–M8 (split budgets, Stillwater, Rooms, Layout 2.0, Worlds, Studio Gallery, workspace-aware tabs & sessions, Quick Capture, Sidekick, Focus Review, Library, optional Cove Mind, onboarding, and the separate Cove Everywhere PWA) is on `main`, unreleased |
-| **Browsers** | Chrome, Brave, Arc, Edge · Firefox 140+, Zen |
-| **Runtime** | **139.3 KB** initial path / **30.0 KB** largest lazy surface / **41.6 KB** Everywhere entry / **1.7 KB** background / **289.2 KB** total runtime including Everywhere, gzipped JS + CSS on the current `main` build; limits 140 KB initial, 45 KB per surface, 45 KB Everywhere entry, 10 KB background, 320 KB total |
+| **Release** | **1.0.0 “Horizon” — 2027 Edition**, released 2026-12-29 ([tag `v1.0.0`](https://github.com/DevAnimecx/cove/releases/tag/v1.0.0)) |
+| **Website** | <https://devanimecx.github.io/cove/> — install wizard, privacy ledger, docs hub, FAQ, changelog |
+| **Browsers** | Chrome, Brave, Arc, Edge (Chromium MV3) · Firefox 140+, Zen (Firefox MV3). Safari is not packaged in 1.0.0. |
+| **Runtime** | **139.3 KB** initial path / **30.0 KB** largest lazy surface / **41.6 KB** Everywhere entry / **1.7 KB** background / **289.2 KB** total runtime including Everywhere, gzipped JS + CSS on the 1.0.0 build; limits 140 KB initial, 45 KB per surface, 45 KB Everywhere entry, 10 KB background, 320 KB total |
 | **Data** | `chrome.storage.local` + IndexedDB; JSON export and import (backup schema v8, settings schema v11; includes Rooms, Layout 2.0, Worlds, reader preferences, Focus notes, and Read Later tags) |
 | **Privacy** | No account, no analytics, no Cove server; complete [network ledger](docs/privacy.md#network-ledger). Optional Cove Mind is off by default; Everywhere makes no network calls |
 | **License** | [Apache-2.0](LICENSE) — free to use, inspect, modify, and self-build |
-| **Install** | [GitHub Releases](https://github.com/DevAnimecx/cove/releases/latest) — not on a store yet |
+| **Install** | Manual install from the [install wizard](https://devanimecx.github.io/cove/install/) or [GitHub Releases](https://github.com/DevAnimecx/cove/releases/latest) — not on extension stores yet |
 
 ---
 
@@ -70,6 +74,23 @@ Cove takes a different position:
 
 ---
 
+## What is new in Cove 1.0 “Horizon”
+
+Cove 1.0.0 is the first stable release and ships the full Horizon program, plus the 2027 Edition website:
+
+- **Split budgets & lazy architecture** — 140 KB initial path, 45 KB per lazy surface, 45 KB Everywhere entry, 10 KB background, 320 KB total runtime; heavy surfaces load on demand, including the new lazy **DockToolsPanel** (2.6 KB).
+- **Stillwater, Rooms, and Layout 2.0** — a reduced-chrome home stage, up to 12 named local workspace contexts with starter Rooms (Plan, Read, Write), and per-card column/row spans with Airy/Balanced/Compact density.
+- **Worlds & Studio Gallery** — five read-only starter Worlds, up to 12 custom scene + optics presets, and a lazy eight-scene 4K gallery with brightness, scrim, blur, auto-brightness, and chameleon accent controls.
+- **Workspace-aware tabs & sessions** — live tabs, windows, and groups summary, Updates filter with `Open first`, per-window colored domain grouping, and editable scoped tab sessions (save this/all windows, paste URLs, rename, recapture, confirm-delete, restore).
+- **Quick Capture & Sidekick** — local tasks, notes, and links from `C` or the **Capture to Cove** context menu, inline palette capture, and a read-only local Sidekick briefing on `S`.
+- **Focus Review & sound** — a rolling seven-day review with reflection notes, explainable and dismissible Focus Sound suggestions, and **Deep Brown Noise** as a sixth procedural texture.
+- **Library, reader typography, and optional Cove Mind** — local full-text search with tags, filters, offline badges, HTML export, and print; and an off-by-default, bring-your-own-endpoint AI bridge with explicit tasks, untrusted source wrapping, and confirmed note writes.
+- **Welcome tour & Cove Everywhere** — a first-run network-defaults tour with per-feature switches, and a separate installable offline PWA companion for reading, capture, and notes.
+- **Cleaner side dock** — a single-column navigation rail with a labelled **Cove tools** panel, count chips, keyboard hints, arrow-key navigation, `Esc` close, and focus restore.
+- **2027 Edition website** — a local-first static site at <https://devanimecx.github.io/cove/> with launch effects, an interactive install wizard, the complete privacy ledger, FAQ, structured data, `llms.txt`, and checksum-verified release downloads.
+
+---
+
 ## Screenshots
 
 | The new tab — Midnight Dark | Cove Discover — a two-pane newsroom |
@@ -82,21 +103,19 @@ Cove takes a different position:
 
 ---
 
-## What is in the current build
-
-`v0.1.3` is the latest tagged release. `main` also carries unreleased **Horizon M0–M8** work: split budgets, Stillwater, Rooms, Layout 2.0, Worlds, Studio Gallery, workspace-aware tabs and sessions, Quick Capture, Sidekick, Focus Review, Library and reader typography, optional Cove Mind, the Welcome to Cove tour, and the separate Cove Everywhere PWA companion. Settings schema is v11, backup schema is v8, and Settings Studio has 12 sections. The tagged release remains historical; the sections below describe `main`.
+## Features
 
 ### A calm workspace, not a widget demo
 
 - **Five spatial stages** — Bento Dashboard (`1`), Ambient Home (`2`), Focus Sanctuary (`3`), Pure Stillness (`4`), and Stillwater (`5`): a reduced-chrome home with greeting, clock, date, centred search, and a Room switcher rail.
-- **Stillwater (Horizon M1, unreleased)** — pressing `5` hides the floating corners and bottom micro-bar, centres the active Room name, greeting, clock, date, search, and Room rail, and keeps global shortcuts and the command palette available.
-- **Rooms (Horizon M1, unreleased)** — named local workspace contexts. Starter Rooms **Plan**, **Read**, and **Write** remember visible Bento cards, Quick Access groups, atmosphere (accent, background, scene, gradient or solid), Focus Sound mix, and sound mode. Create up to 12 from the current setup, rename, retune, delete (at least one stays), switch from the TopBar or Stillwater rail, or press `r` to cycle. Everything stays in local settings and JSON backups.
-- **Layout 2.0 (Horizon M1, unreleased)** — explicit per-card column spans (1–6) and row spans (1–3) with legacy `size` fallback, plus global or per-card **Airy / Balanced / Compact** density. The edit dock and Settings expose keyboard-operable controls with pressed states.
+- **Stillwater** — pressing `5` hides the floating corners and bottom micro-bar, centres the active Room name, greeting, clock, date, search, and Room rail, and keeps global shortcuts and the command palette available.
+- **Rooms** — named local workspace contexts. Starter Rooms **Plan**, **Read**, and **Write** remember visible Bento cards, Quick Access groups, atmosphere (accent, background, scene, gradient or solid), Focus Sound mix, and sound mode. Create up to 12 from the current setup, rename, retune, delete (at least one stays), switch from the TopBar or Stillwater rail, or press `R` to cycle. Everything stays in local settings and JSON backups.
+- **Layout 2.0** — explicit per-card column spans (1–6) and row spans (1–3) with legacy `size` fallback, plus global or per-card **Airy / Balanced / Compact** density. The edit dock and Settings expose keyboard-operable controls with pressed states.
 - **Bento widgets** — quick links, tab triage, notes, focus, read later, RSS, weather, clock, countdown, and a sandboxed embed. Resize, hide, pin, and reorder them.
-- **Tab triage and sessions** — find duplicate domains, stale tabs, audible tabs, and common unread badges (now with an **Updates** filter and `Open first`). Save the current window or all windows as a named session without closing anything, paste validated URLs, rename, recapture, confirm-delete, and restore. Memory figures are clearly labelled estimates.
+- **Tab triage and sessions** — find duplicate domains, stale tabs, audible tabs, and common unread badges (with an **Updates** filter and `Open first`). Save the current window or all windows as a named session without closing anything, paste validated URLs, rename, recapture, confirm-delete, and restore. Memory figures are clearly labelled estimates.
 - **Search that answers** — bangs (`!g`, `!ddg`, `!gh`, `!yt`, `!w`, `!mdn`), arithmetic, percentages, unit conversions, world time, hex colours, and quick commands such as `focus 45`.
 - **Command palette** — `Cmd/Ctrl+K` to reach tabs, sessions, notes, read-later items, stages, themes, sound modes, Quick Capture, Sidekick, Focus Review, Library, optional Cove Mind, and **Replay welcome tour & network defaults**.
-- **Quick Capture and Sidekick (Horizon M4–M5, unreleased)** — `C` (or the right-click **Capture to Cove** menu, or inline `todo:`/`link:` palette capture) collects local tasks, notes, and links; `S` opens a read-only Sidekick briefing of your Room, focus, inbox, reading, notes, workspace, and sessions with no invented scores.
+- **Quick Capture and Sidekick** — `C` (or the right-click **Capture to Cove** menu, or inline `todo:`/`link:` palette capture) collects local tasks, notes, and links; `S` opens a read-only Sidekick briefing of your Room, focus, inbox, reading, notes, workspace, and sessions with no invented scores.
 
 ### Cove Discover
 
@@ -110,15 +129,15 @@ Cove takes a different position:
 
 - Local article extraction strips scripts, navigation, and surrounding clutter.
 - Story briefs give a summary and key points before you commit to the full read.
-- Serif/sans typography, Glass/Paper/Ink surfaces, reading progress, and optional calm-reading audio. The reader adds serif/sans, three text sizes, Glass/Paper/Night paper tones, print, and standalone HTML export.
-- **Library (Horizon M7, unreleased)** — merges Read Later with Discover articles already cached on the device. Full-text search with snippets, local Read Later tags and a tag filter, unread filter, offline-copy badges, open-in-reader, HTML export, print, and local removal with confirmation — all without network requests.
+- Serif/sans typography, Glass/Paper/Night surfaces, three text sizes, reading progress, and optional calm-reading audio. The reader adds print and standalone HTML export.
+- **Library** — merges Read Later with Discover articles already cached on the device. Full-text search with snippets, local Read Later tags and a tag filter, unread filter, offline-copy badges, open-in-reader, HTML export, print, and local removal with confirmation — all without network requests.
 - **No paywall bypass.** If a publisher blocks extraction or requires a login, Cove links to the original.
 - Read Later saves a page from the context menu, toolbar command, or palette, and can render it offline. Read Later items accept optional local tags (up to 20, lowercased, deduplicated).
 
 ### Focus without another subscription
 
 - **Pomodoro** with configurable work/break durations, intentions, history, streaks, and daily completions.
-- **Focus Review (Horizon M6, unreleased)** — a rolling seven-day summary (including today) of completed sessions, focused minutes, active days, average session, per-day chart, and top intentions. Completed sessions can be edited with a reflection note, deleted after confirmation, or repeated as a new sprint.
+- **Focus Review** — a rolling seven-day summary (including today) of completed sessions, focused minutes, active days, average session, per-day chart, and top intentions. Completed sessions can be edited with a reflection note, deleted after confirmation, or repeated as a new sprint.
 - **Site blocker** using `declarativeNetRequest`, for focus sessions, work hours, or both. It is a friction tool, not parental control or a security boundary.
 - **Six procedural textures** — rain, café room tone, velvet noise, waves, pine wind, and **Deep Brown Noise**. No audio files are bundled.
 - **Four Focus Sound modes** — Deep Work, Creative Flow, Calm Reading, and Recharge, each with its own procedural chord, modulation character, and texture blend. A speech-band filter gently reduces nearby conversation intelligibility.
@@ -131,16 +150,16 @@ Cove takes a different position:
 - Cloud, wallpaper, gradient, solid, and local-image backgrounds; dim, blur, brightness, contrast, and vignette controls.
 - Four self-hosted font pairings, three UI scales, three corner profiles, and four clock faces.
 - A twelve-section searchable **Settings Studio**, including General & Profile, Atelier & Worlds, Rooms, Layout 2.0 spans/density, Cove Mind, Privacy & Feeds with a zero-tracking network ledger, and Backup & Updates.
-- **Welcome to Cove (Horizon M8, unreleased)** — a first-run tour on a fresh profile with five network switches (Discover & RSS headlines, Weather forecast, Read Later metadata fetch, Live search suggestions, Site favicons). It makes no network request, closes with `Esc`, remembers dismissal, and can be replayed from Settings → General or the palette.
+- **Welcome to Cove** — a first-run tour on a fresh profile with five network switches (Discover & RSS headlines, Weather forecast, Read Later metadata fetch, Live search suggestions, Site favicons). It makes no network request, closes with `Esc`, remembers dismissal, and can be replayed from Settings → General or the palette.
 - Five interface languages — English, Hindi, Spanish, German, and Japanese — with English fallback.
 
-### Studio — Worlds and Gallery (Horizon M2, unreleased)
+### Studio — Worlds and Gallery
 
 - **Worlds** — named local scene + optics presets. Five read-only starter Worlds ship (**Cloud Sanctuary**, **Still Horizon**, **Aurora Fjord**, **Kyoto Rain**, **Twilight Café**) plus up to 12 custom Worlds. Each captures an accent preset, a bundled scene, Cloud Sky, gradient, or solid canvas, and optics. Local uploads and remote URLs are never captured. Apply from Settings → Atelier & Worlds or the Studio Gallery; save from the current look, rename, recapture, and confirm-remove custom Worlds. Applying a World captures the active Room, and Worlds travel in JSON backups.
 - **Studio Gallery** — lazy-loaded sheet from the bottom micro-bar, side dock, or command palette. Bundled 4K scenes with local luminance badges, Worlds chips with inline save, Brightness / Scrim Dim / Backdrop Blur sliders, Auto-Brightness Adapt and Chameleon Accent toggles, Frosted Light / Smoked Dark buttons, and a Full Studio handoff to Settings → Atelier & Worlds. `Esc` closes it and restores focus.
-- **Atelier & Worlds** — the renamed Appearance settings section (11 sections at M2; 12 after M7 added Cove Mind) embeds the Worlds card alongside the existing atmosphere controls.
+- **Atelier & Worlds** — the renamed Appearance settings section embeds the Worlds card alongside the existing atmosphere controls.
 
-### Workspace and sessions (Horizon M3, unreleased)
+### Workspace and sessions
 
 The tab workspace is browser-aware and stored locally:
 
@@ -150,7 +169,7 @@ The tab workspace is browser-aware and stored locally:
 - **Saved tab sessions:** the lazy-loaded Tab Sessions sheet saves the current window (default) or all windows, creates sessions from pasted HTTP(S) URLs, renames inline, recaptures from the current window (with an `updated` label), confirms deletes in two steps, and expands rows to show pinned markers and group tags. Restore opens a new focused window with the saved tabs (pins and groups best-effort).
 - **Command palette:** `Save current window tabs as session`, `Save all windows as session` (only when multiple windows are open), `Recapture "<latest>" from this window`, session restore entries with group counts/names, `Group open tabs by domain (per window)`, and `Browse & restore saved tab sessions`.
 
-### Optional Cove Mind (Horizon M7, unreleased)
+### Optional Cove Mind
 
 Cove Mind is an **optional AI bridge, off by default**. No provider, model, or API key ships with Cove. If you enable it and configure an OpenAI-compatible chat-completions endpoint (HTTPS anywhere, or loopback HTTP on `localhost` / `127.0.0.1` / `[::1]`; no credentials in the URL) plus a model name, you can run three tasks on a source from the reader, a saved Read Later item, a note, or pasted text:
 
@@ -160,14 +179,14 @@ Cove Mind is an **optional AI bridge, off by default**. No provider, model, or A
 - The API key lives only in memory and `sessionStorage` (`cove:mind-key`), is sent as `Authorization: Bearer <key>` only when non-empty, and is never written to settings, backups, or logs. Each explicit request increments the in-session network ledger (`networkLedger.mind`).
 - If you never enable it, no AI request is made. Output can be wrong; you supply and are responsible for the endpoint.
 
-### Cove Everywhere (Horizon M8, unreleased)
+### Cove Everywhere
 
 **Cove Everywhere** is a separate, installable **offline PWA companion** built from the same repository to `dist-everywhere/` (never inside `dist/` or the extension archives). It is for reading, capture, and notes continuity — not a mobile new-tab override, hosted service, or sync mechanism.
 
 - Tabs: **Read Later** (with offline reading), **Notes**, **Quick Capture**, and **Continuity** (export/import the same `CoveFullExport` JSON as the extension, through shared validators and migrations).
-- A generated service worker (`sw.js`, generated at build time) precaches the app shell with a content-hash cache (`cove-everywhere-<hash>`), activates immediately, cleans old Cove caches, serves same-origin GET requests cache-first, falls back to `/index.html` for navigations, and leaves cross-origin requests untouched.
+- A generated service worker (`sw.js`, 0.7 KB) precaches 10 shell files with a content-hash cache (`cove-everywhere-<hash>`), activates immediately, cleans old Cove caches, serves same-origin GET requests cache-first, falls back to `/index.html` for navigations, and leaves cross-origin requests untouched.
 - Uses no network calls, no account, no sync, and no extension APIs. Data lives in the PWA origin's storage using the same plain-web shapes (`cove:` localStorage keys, `cove_local_db` / `read_later` IndexedDB).
-- Preview locally with `npm run preview:everywhere` (port 4174) after `npm run build:everywhere`.
+- Preview locally with `npm run preview:everywhere` (port 4174) after `npm run build:everywhere`. The website explains how to build it yourself; it is not hosted as a service.
 
 ---
 
@@ -194,32 +213,68 @@ Cove is a poor fit if you need multi-device sync today, team feed workflows, a p
 
 ---
 
+## Website — 2027 Edition
+
+The public site at **<https://devanimecx.github.io/cove/>** is generated from this repository by `scripts/build-site.mjs` into `site-dist/`. It is static, dependency-free, and local-first in the same sense as the extension:
+
+- Pages: Home (launch effects, feature tour, screenshots, measured budgets), Install (interactive browser/OS wizard, one-line commands, checksums, troubleshooting), Privacy & network ledger, Docs, Compare, FAQ, Changelog, and a 404 page.
+- SEO/GEO/AIO: per-page canonical/OG/Twitter metadata and JSON-LD, `sitemap.xml`, `robots.txt` (search and AI crawlers explicitly allowed), Atom `feed.xml`, `facts.json`, `structured-data.json`, `humans.txt`, `.well-known/security.txt`, `llms.txt`, and `llms-full.txt` — all generated from shared site data.
+- No cookies, analytics, remote fonts, remote scripts, remote images, or third-party requests. The theme toggle stores one preference in `localStorage` (`cove-site-theme`); the install wizard stores checklist progress locally (`cove-install-progress-v1`). Launch effects respect `prefers-reduced-motion`.
+- Release downloads are copied from `releases/` only when `release-manifest.json` matches the package version and every ZIP passes its SHA-256 check. The GitHub Pages workflow sets `COVE_REQUIRE_DOWNLOADS=1`, so deployment fails if a v1.0.0 download is missing or stale.
+
+```bash
+npm run build:site      # render site-dist/ (local assets, pages, SEO files, verified downloads)
+npm run preview:site    # serve on http://localhost:4175 and http://localhost:4175/cove/
+npm run test:site       # 17 tests: links, heads, JSON-LD, no remote assets, checksums
+npm run sync:seo        # refresh assets/seo/structured-data.json, llms.txt, llms-full.txt
+```
+
+---
+
 ## Install
 
-> **Status:** `v0.1.3` is installed manually. It is not on the Chrome Web Store or Firefox Add-ons yet. Do not trust a store listing claiming to be Cove.
+> **Status:** Cove 1.0.0 is installed manually. It is not on the Chrome Web Store or Firefox Add-ons yet. Do not trust a store listing claiming to be Cove. The [install wizard](https://devanimecx.github.io/cove/install/) walks through every step and shows SHA-256 checksums.
 
 ### Chrome, Brave, Arc, or Edge
 
-1. Download the latest **Chrome MV3** ZIP from [GitHub Releases](https://github.com/DevAnimecx/cove/releases/latest).
+1. Download **[`cove-chrome-mv3-v1.0.0.zip`](https://github.com/DevAnimecx/cove/releases/latest)** (or the canonical `cove-chrome-mv3.zip`) from GitHub Releases, or use the [install wizard](https://devanimecx.github.io/cove/install/).
 2. Unzip it into a permanent folder.
 3. Open `chrome://extensions` (or `brave://extensions`, `arc://extensions`, `edge://extensions`) and enable **Developer mode**.
-4. Choose **Load unpacked** and select the unzipped folder.
+4. Choose **Load unpacked** and select the unzipped folder (the one containing `manifest.json`).
 5. Open a new tab.
 
 ### Firefox 140+ or Zen
 
-1. Download the latest **Firefox MV3** ZIP.
+1. Download **`cove-firefox-mv3-v1.0.0.zip`** and unzip it into a permanent folder.
 2. Open `about:debugging#/runtime/this-firefox`.
-3. Choose **Load Temporary Add-on** and select the ZIP or its `manifest.json`.
-4. For a persistent install, use Firefox Developer Edition/Nightly via `about:addons` → **Install Add-on From File**.
+3. Choose **Load Temporary Add-on** and select `manifest.json` inside the unzipped folder. Firefox and Zen keep it loaded until the browser restarts.
+4. For a persistent unsigned install, use **Firefox Developer Edition** or **Nightly**: set `xpinstall.signatures.required` to `false` in `about:config`, then open `about:addons` → gear → **Install Add-on From File** and choose the Firefox ZIP. Release Firefox only installs signed add-ons. Never disable signature checks in a profile you rely on for sensitive browsing.
+
+### One-line download commands
+
+```powershell
+# Windows PowerShell (Chrome package)
+Invoke-WebRequest -Uri "https://github.com/DevAnimecx/cove/releases/latest/download/cove-chrome-mv3.zip" -OutFile "$env:USERPROFILE\Downloads\cove-chrome-mv3.zip"
+Expand-Archive "$env:USERPROFILE\Downloads\cove-chrome-mv3.zip" -DestinationPath "$env:USERPROFILE\Documents\Cove-Chrome" -Force
+```
+
+```bash
+# macOS / Linux (Chrome package)
+curl -fL https://github.com/DevAnimecx/cove/releases/latest/download/cove-chrome-mv3.zip -o cove-chrome-mv3.zip
+unzip -o cove-chrome-mv3.zip -d cove-chrome
+```
+
+### Update
+
+Download the newer archive, unzip it over the existing folder, then press **Reload** on the extensions page (or reload the temporary add-on in `about:debugging`). Export a JSON backup first from **Settings → Backup & Updates**. Manual installs have no auto-update channel; the installed extension checks GitHub’s public latest-release API at most once every six hours for an update badge (cached; no user data sent).
 
 ### Verify a download
 
-Release archives include SHA-256 checksums and a manifest:
+Release archives include SHA-256 checksums and a manifest (`SHA256SUMS.txt`, `release-manifest.json`), also published at <https://devanimecx.github.io/cove/downloads/>:
 
 ```bash
 sha256sum -c SHA256SUMS.txt        # macOS/Linux
-Get-FileHash .\cove-chrome-mv3-v0.1.3.zip -Algorithm SHA256   # Windows PowerShell
+Get-FileHash .\cove-chrome-mv3-v1.0.0.zip -Algorithm SHA256   # Windows PowerShell
 ```
 
 Build provenance, artifact names, and rollback steps are documented in [Releasing](docs/releasing.md).
@@ -237,18 +292,20 @@ npm ci
 npm run dev
 ```
 
-Create and verify a release build:
+Create and verify a release build, including the website:
 
 ```bash
 npm run typecheck      # strict TypeScript check
 npm test               # 149 unit tests across 21 files
-npm run build          # extension + Everywhere (dist-everywhere/) + Chrome/Firefox ZIPs + checksums
+npm run build          # extension + Everywhere (dist-everywhere/) + Chrome/Firefox/source ZIPs + checksums
 npm run test:core      # 3 integration audits: MV3/CSP + lazy registry, product integrity, Everywhere
 npm run budget         # initial 140 KB, lazy 45 KB, Everywhere 45 KB, background 10 KB, total 320 KB
+npm run test:site      # 17 site tests (release download checksums run once archives exist)
+npm run build:site     # build the static website into site-dist/
 npm run test:e2e       # 41 Playwright smoke/M1–M6/Everywhere/axe tests against offline fixtures
 npm run test:visual    # 6 platform-specific visual baselines (47 Playwright tests total)
-npm run verify         # validate release artifacts
-npm run release:check  # chain typecheck, test, build, core, budget, E2E, verify (no visual)
+npm run verify         # validate release artifacts (94 checks)
+npm run release:check  # chain typecheck, test, build, core, budget, site, E2E, verify (no visual)
 ```
 
 The repository targets Node 22, uses Vite 6 and Svelte 5, and packages Chrome and Firefox variants with the same source. The [contributing guide](docs/contributing.md) covers layout, conventions, and the PR process.
@@ -257,7 +314,7 @@ The repository targets Node 22, uses Vite 6 and Svelte 5, and packages Chrome an
 
 ## Architecture
 
-Cove has no backend. The new tab is a Svelte application; a Manifest V3 service worker handles browser-level jobs; storage is split between `chrome.storage.local` and IndexedDB. A separate Vite build emits the Cove Everywhere PWA companion to `dist-everywhere/` with its own generated service worker.
+Cove has no backend. The new tab is a Svelte application; a Manifest V3 service worker handles browser-level jobs; storage is split between `chrome.storage.local` and IndexedDB. A separate Vite build emits the Cove Everywhere PWA companion to `dist-everywhere/` with its own generated service worker. The static website is a third, dependency-free build into `site-dist/` that reads canonical facts from `site/data/`.
 
 ```mermaid
 flowchart LR
@@ -277,14 +334,16 @@ flowchart LR
     L --> M[Tabs, sessions, blocker, Capture to Cove]
     D <--> L
     O[Everywhere PWA + sw.js] --> G
+    P[Static site: site-dist/] --> Q[site/data + local assets + release ZIPs]
 ```
 
 - **Pre-paint boot** applies cached theme, font, scale, corner, and language attributes from `localStorage` before the app mounts. This prevents a white flash; it is not a literal zero-millisecond startup guarantee.
-- **One store, one mutation point.** `src/lib/state.svelte.ts` owns persistent state, sanitation, cache invalidation, and first-run defaults. Every overlay (including Settings Studio, Library, Cove Mind, Onboarding, Quick Capture, Sidekick, Focus Review) is a lazy dynamic import, and the side dock's Tools panel lazy-loads on first open.
-- **Discover has two transports.** The installed extension fetches feeds directly under host permissions; the Vite dev server provides same-origin `/api/*` middleware for local preview only. No production Cove API exists. Cove Mind, when configured, is the only Horizon addition that can leave the device, and only on explicit requests to the user's endpoint.
+- **One store, one mutation point.** `src/lib/state.svelte.ts` owns persistent state, sanitation, cache invalidation, and first-run defaults. Every overlay (including Settings Studio, Library, Cove Mind, Onboarding, Quick Capture, Sidekick, Focus Review) is a lazy dynamic import, and the side dock’s Tools panel lazy-loads on first open.
+- **Discover has two transports.** The installed extension fetches feeds directly under host permissions; the Vite dev server provides same-origin `/api/*` middleware for local preview only. No production Cove API exists. Cove Mind, when configured, is the only Horizon addition that can leave the device, and only on explicit requests to the user’s endpoint.
 - **The worker stays small (1.7 KB).** It handles two context menus (**Save to Cove Read Later**, **Capture to Cove**), commands, 15-minute session snapshots, tab activity, and blocker rules. It does not fetch news, run the smart engine, or synthesize audio.
-- **Least-privilege manifest, unchanged since M0.** Cove requests `storage`, `tabs`, `tabGroups`, `contextMenus`, `declarativeNetRequest`/`declarativeNetRequestWithHostAccess`, and `alarms`. Saved sessions live in Cove storage and bookmark import reads a file you pick, so `chrome.sessions` and `chrome.bookmarks` are not requested.
+- **Least-privilege manifest.** Cove requests `storage`, `tabs`, `tabGroups`, `contextMenus`, `declarativeNetRequest`/`declarativeNetRequestWithHostAccess`, and `alarms`. Saved sessions live in Cove storage and bookmark import reads a file you pick, so `chrome.sessions` and `chrome.bookmarks` are not requested.
 - **Separate companion build.** `npm run build:everywhere` emits `dist-everywhere/` (never inside the extension archive): `everywhere.webmanifest`, 192/512 icons, bundled fonts, and a generated `sw.js` that precaches 10 shell files. It shares validators/migrations and `CoveFullExport` JSON with the extension and uses no extension APIs.
+- **Single-source website.** `site/data/facts.mjs` and `site/data/faq.mjs` drive the pages, JSON-LD, `facts.json`, `llms.txt`, and `llms-full.txt`; `npm run sync:seo` keeps the repository-root SEO files aligned.
 
 Read the full [architecture](docs/architecture.md), [data model](docs/data-model.md), and [security model](docs/security.md).
 
@@ -292,7 +351,7 @@ Read the full [architecture](docs/architecture.md), [data model](docs/data-model
 
 ## Privacy and security
 
-Cove is **local-first, not network-silent**. The default build is a working newsroom, weather card, and favicon-rich workspace, so several network features are enabled by default. Each can be turned off, and the first-run **Welcome to Cove** tour presents those switches without making a request. Cove Everywhere makes no network calls at all.
+Cove is **local-first, not network-silent**. The default build is a working newsroom, weather card, and favicon-rich workspace, so several network features are enabled by default. Each can be turned off, and the first-run **Welcome to Cove** tour presents those switches without making a request. Cove Everywhere makes no network calls at all. The website makes no network calls and loads no third-party assets.
 
 **What never happens**
 
@@ -318,11 +377,11 @@ Cove is **local-first, not network-silent**. The default build is a working news
 | GitHub update download | `github.com/DevAnimecx/cove/releases/latest/download/...` | **Off until you press Download** | Do not press Download |
 | Cove Mind (optional AI) | The OpenAI-compatible chat-completions endpoint you configure (HTTPS or loopback HTTP, no credentials in URL) | **Off** | Keep disabled, clear the endpoint, or close the dialog |
 
-The installed extension checks the public latest GitHub release tag on a new tab at most once every six hours (and when you press **Check** in Settings → Backup & Updates). The request carries no Cove identifier, settings, history, or reading data; it is not one of the Welcome tour's five switches and is not counted in the in-session network ledger. Pressing **Download** for a newer release fetches the official ZIP from GitHub. Web preview and Everywhere make no GitHub request.
+The installed extension checks the public latest GitHub release tag on a new tab at most once every six hours (and when you press **Check** in Settings → Backup & Updates). The request carries no Cove identifier, settings, history, or reading data; it is not one of the Welcome tour’s five switches and is not counted in the in-session network ledger. Pressing **Download** for a newer release fetches the official ZIP from GitHub. Web preview, Everywhere, and the website make no GitHub request.
 
 Cove Mind sends only the selected source text (capped at 12,000 characters and wrapped in untrusted-data markers), the task instruction, and the model name, and only when you explicitly run Summarize, Action checklist, or Questions. An API key typed for the session is sent only as `Authorization: Bearer <key>`, kept in memory/`sessionStorage` (`cove:mind-key`), and never stored in settings or backups.
 
-Publishers and public services can see your IP address and request timing, like any web request. They do not receive a Cove identity or analytics payload. For the complete endpoint-level ledger, defaults, retention, and deletion steps, read [Privacy](docs/privacy.md).
+Publishers and public services can see your IP address and request timing, like any web request. They do not receive a Cove identity or analytics payload. For the complete endpoint-level ledger, defaults, retention, and deletion steps, read [Privacy](docs/privacy.md) or the [website ledger](https://devanimecx.github.io/cove/privacy/).
 
 Security reports should go through **GitHub Security Advisories**, not a public issue. See [SECURITY.md](SECURITY.md) and the [threat model](docs/security.md).
 
@@ -330,7 +389,7 @@ Security reports should go through **GitHub Security Advisories**, not a public 
 
 ## Performance
 
-Cove measures **code weight**, not total download size. On the current `main` build (Horizon M8, unreleased after `v0.1.3`):
+Cove measures **code weight**, not total download size. On the released 1.0.0 build:
 
 ```text
 Initial new-tab path (gzip)
@@ -374,7 +433,7 @@ Totals
   289.2 KB  total runtime JS + CSS including Everywhere / 320 KB budget
 ```
 
-The budgets include every `.js` and `.css` file in `dist/` (plus Everywhere's runtime files in `dist-everywhere/`), measure the initial entry path, each lazy surface, and the Everywhere entry separately, exclude wallpapers, fonts, HTML, icons, manifests, and runtime caches, and fail CI when any limit is exceeded. The full archive is larger because eight wallpapers and four font families are bundled locally; Everywhere adds its own icons and fonts in `dist-everywhere/`.
+The budgets include every `.js` and `.css` file in `dist/` (plus Everywhere’s runtime files in `dist-everywhere/`), measure the initial entry path, each lazy surface, and the Everywhere entry separately, exclude wallpapers, fonts, HTML, icons, manifests, and runtime caches, and fail CI when any limit is exceeded. The full archive is larger because eight wallpapers and four font families are bundled locally; Everywhere adds its own icons and fonts in `dist-everywhere/`.
 
 Other deliberate choices: no runtime framework download, lazy-loaded studios and overlays, no third-party fonts, no audio files, local wallpapers, bounded feed/article batches, LRU eviction, lead-story/hover prefetch, and a small precaching service worker for Everywhere. The project does **not** yet ship a reproducible cold-paint benchmark; treat paint claims as design intent until a harness exists. See [Performance](docs/performance.md) for methodology and caveats.
 
@@ -418,7 +477,7 @@ Only as **optional Cove Mind**, which is off by default. No provider, model, or 
 
 ### Does Cove collect telemetry?
 
-No. Cove includes no analytics, crash reporting, advertising SDK, session replay, or telemetry endpoint. It does make network requests for features such as RSS, weather, article extraction, and optional favicons; those go to the destinations listed in the [privacy ledger](docs/privacy.md#network-ledger), not to a Cove analytics service. The installed extension also checks the public latest GitHub release tag at most every six hours for its update badge (cached locally, no user data sent). Cove Mind contacts only the endpoint you configure and only on explicit requests.
+No. Cove includes no analytics, crash reporting, advertising SDK, session replay, or telemetry endpoint. It does make network requests for features such as RSS, weather, article extraction, and optional favicons; those go to the destinations listed in the [privacy ledger](docs/privacy.md#network-ledger), not to a Cove analytics service. The installed extension also checks the public latest GitHub release tag at most every six hours for its update badge (cached locally, no user data sent). Cove Mind contacts only the endpoint you configure and only on explicit requests. The website runs no analytics and makes no network calls.
 
 ### Does Cove work offline?
 
@@ -442,18 +501,22 @@ No. It is a procedural ambient synthesizer with adjustable modulation, not a med
 
 ### Is Cove on the Chrome Web Store or Firefox Add-ons?
 
-Not in `v0.1.3`. Installation is manual from GitHub Releases. Store submission is a roadmap item, not a current claim.
+Not in `v1.0.0`. Installation is manual from the [website](https://devanimecx.github.io/cove/install/) or GitHub Releases. Store submission is a roadmap item, not a current claim.
 
-More answers: [FAQ](docs/faq.md).
+### What does “2027 Edition” mean?
+
+It is the edition label for the Cove 1.0 release and its refreshed website and documentation. The release itself shipped on **2026-12-29**; “2027 Edition” is not a future release date.
+
+More answers: [FAQ](docs/faq.md) or the [website FAQ](https://devanimecx.github.io/cove/faq/).
 
 ---
 
 ## Roadmap
 
-**Now** - Cove 1.0 "Horizon": M0 platform reset and split budgets; M1 Stillwater (Stillwater home, Rooms, Layout 2.0); M2 Studio (Worlds, lazy Studio Gallery, Atelier & Worlds); M3 Workspace & Tabs (workspace summary, Updates filter, per-window colored domain grouping, scoped/editable/restorable tab sessions); M4 Command & Quick Capture; M5 Sidekick; M6 Focus Review, sound suggestions, and Deep Brown Noise; M7 Library, reader typography, and optional Cove Mind; M8 Welcome tour and the Cove Everywhere companion — all on `main`, unreleased after `v0.1.3` (settings schema v11, backup schema v8).  
-**Next** - Store packaging, a reproducible performance harness, signed release automation, cross-version backup round-trip coverage, and broader offline reading.  
-**Later** - Optional encrypted export, broader locale coverage, and a formal accessibility audit (beyond automated axe checks).  
-**Non-goals** - engagement optimization, ad tech, cloud sync that requires an account, paywall bypass, autonomous unconfirmed AI actions, default network calls, and medical claims.
+**Now — Cove 1.0.0 “Horizon” — 2027 Edition:** released 2026-12-29 with M0–M8 (split budgets; Stillwater, Rooms, Layout 2.0; Worlds and Studio Gallery; workspace-aware tabs and sessions; Quick Capture; Sidekick; Focus Review, sound suggestions, and Deep Brown Noise; Library, reader typography, and optional Cove Mind; Welcome tour and Cove Everywhere), the cleaner side dock, and the 2027 Edition website (settings schema v11, backup schema v8).  
+**Next** — Store packaging, a reproducible performance harness, signed release automation, cross-version backup round-trip coverage, and broader offline reading.  
+**Later** — Optional encrypted export, broader locale coverage, and a formal accessibility audit (beyond automated axe checks).  
+**Non-goals** — engagement optimization, ad tech, cloud sync that requires an account, paywall bypass, autonomous unconfirmed AI actions, default network calls, and medical claims.
 
 Read the detailed [roadmap](docs/roadmap.md) and [non-goals](docs/roadmap.md#non-goals).
 
@@ -461,7 +524,7 @@ Read the detailed [roadmap](docs/roadmap.md) and [non-goals](docs/roadmap.md#non
 
 ## About the project
 
-Cove is named after a sheltered edge of a larger body of water: a quiet place beside the open web, not another market square. The project is maintained by [DevAnimecx](https://github.com/DevAnimecx) and is currently pre-1.0.
+Cove is named after a sheltered edge of a larger body of water: a quiet place beside the open web, not another market square. The project is maintained by [DevAnimecx](https://github.com/DevAnimecx) and is at **1.0.0** (released 2026-12-29; “2027 Edition”).
 
 The design principles are simple: keep the surface calm, keep the data local, measure what you claim, and label what is not finished. The project does not sell attention, does not run a recommendation server, and does not add a feature that only works by taking more from the user.
 
@@ -485,7 +548,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md), the [documentation hub](docs/README.md)
 
 ## License
 
-Copyright © 2026 DevAnimecx.
+Copyright © 2026–2027 DevAnimecx & Cove Contributors.
 
 Licensed under the [Apache License, Version 2.0](LICENSE). You may use, modify, and distribute Cove under the license terms, including commercially, with notices preserved. The project does not provide a commercial support contract.
 
@@ -493,7 +556,7 @@ Licensed under the [Apache License, Version 2.0](LICENSE). You may use, modify, 
 
 **Cove** · _Your calm corner of the web._
 
-[Source](https://github.com/DevAnimecx/cove) · [Releases](https://github.com/DevAnimecx/cove/releases) · [Issues](https://github.com/DevAnimecx/cove/issues) · [Discussions](https://github.com/DevAnimecx/cove/discussions) · [Security](SECURITY.md)
+[Website](https://devanimecx.github.io/cove/) · [Source](https://github.com/DevAnimecx/cove) · [Releases](https://github.com/DevAnimecx/cove/releases) · [Issues](https://github.com/DevAnimecx/cove/issues) · [Discussions](https://github.com/DevAnimecx/cove/discussions) · [Security](SECURITY.md)
 
 [![Star History Chart](https://api.star-history.com/svg?repos=DevAnimecx/cove&type=Date)](https://star-history.com/#DevAnimecx/cove&Date)
 
