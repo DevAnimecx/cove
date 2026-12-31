@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-everywhere/
+site-dist/
 .vite/
 .DS_Store
 Thumbs.db
