@@ -2,17 +2,21 @@
 
 This is a practical launch plan for Cove, not a promise of virality. The goal is to reach the people who genuinely want a local-first new tab, earn useful feedback, and build a credible project history.
 
+## Release status
+
+**Cove 1.0.0 “Horizon” — 2027 Edition** is released (tag `v1.0.0`, released **2026-12-29**). The public website is live at **<https://devanimecx.github.io/cove/>**, with downloads, checksums, install wizard, privacy ledger, docs hub, FAQ, and JSON-LD/`llms.txt` files. “2027 Edition” is an edition label for the 1.0 release and its website, not a future release date.
+
 ## Narrative
 
 **One line:** A calm, local-first new tab with curated reading, offline articles, and focus tools. No account, no analytics, no Cove server.
 
 **Problem:** Browser start pages are ad portals, wallpaper subscriptions, or unread-count inboxes. Focus apps and readers live in separate tabs with separate accounts.
 
-**Solution:** Cove puts a quiet workspace, a small newsroom, an offline reader, a Pomodoro timer, and procedural sound in one Manifest V3 extension, with an optional installable offline companion (Cove Everywhere) and an optional off-by-default AI bridge (Cove Mind) that only talks to an endpoint you configure. It stores data locally, ships **139.3 KB** on the gzipped initial new-tab path (**289.2 KB** total runtime, including the 41.6 KB Everywhere entry) on the current `main` build (Horizon M8, unreleased after `v0.1.3`), and can be audited.
+**Solution:** Cove puts a quiet workspace, a small newsroom, an offline reader, a Pomodoro timer, and procedural sound in one Manifest V3 extension, with an optional installable offline companion (Cove Everywhere) and an optional off-by-default AI bridge (Cove Mind) that only talks to an endpoint you configure. It stores data locally, ships **139.3 KB** on the gzipped initial new-tab path (**289.2 KB** total runtime, including the 41.6 KB Everywhere entry) in the released v1.0.0 build, and can be audited.
 
-**Proof:** Apache-2.0, **149 unit tests across 21 files**, **3 integration audits**, **41 Playwright E2E/axe tests** (47 with 6 visual baselines), split code budgets (140 KB initial / 45 KB per lazy surface / 45 KB Everywhere entry / 10 KB background / 320 KB total), documented network ledger.
+**Proof:** Apache-2.0, **149 unit tests across 21 files**, **3 integration audits**, **17 site tests**, **41 Playwright E2E/axe tests** (47 with 6 visual baselines), split code budgets (140 KB initial / 45 KB per lazy surface / 45 KB Everywhere entry / 10 KB background / 320 KB total), documented network ledger, and a static website with no remote scripts, fonts, analytics, or cookies.
 
-**Ask:** Try it, file specific issues, and tell us which source or browser breaks.
+**Ask:** Try it via <https://devanimecx.github.io/cove/install/>, file specific issues, and tell us which source or browser breaks.
 
 ## Audience
 
@@ -29,16 +33,19 @@ Do not target "everyone with a browser." The product is opinionated; the launch 
 - [x] Hero banner: `assets/readme/hero-banner.svg`
 - [x] Screenshots: dark, light, Discover, focus, sound, settings
 - [x] Social preview: `assets/readme/social-preview-1280x640.png`
-- [x] README with install, privacy, architecture, FAQ
-- [x] Release archives and checksums
+- [x] README with install, privacy, architecture, FAQ for Cove 1.0.0 “Horizon” — 2027 Edition
+- [x] 2027 Edition website at <https://devanimecx.github.io/cove/> with launch effects, install wizard, privacy ledger, docs hub, compare, FAQ, changelog, and 404
+- [x] Release archives and checksums: `cove-chrome-mv3-v1.0.0.zip`, `cove-firefox-mv3-v1.0.0.zip`, `cove-github-source-v1.0.0.zip`, `SHA256SUMS.txt`, `release-manifest.json`
 - [x] Privacy ledger and security policy
+- [x] SEO/GEO/AIO files: `sitemap.xml`, `robots.txt`, `feed.xml`, `facts.json`, `structured-data.json`, `llms.txt`, `llms-full.txt`, `humans.txt`, `.well-known/security.txt`
 - [x] 60-second demo script (below)
 - [ ] 30-second screen recording
-- [ ] Store listing (not available yet)
+- [ ] Store listing (not available yet; Cove 1.0.0 is manual install only)
 
 ## Demo script
 
-1. Open a new tab. Let the dark stage settle for two seconds; show the Welcome tour's network switches on a fresh profile.
+0. Open the website at <https://devanimecx.github.io/cove/>: show the horizon launch hero, scroll through the proof metrics, open the install wizard and download a verified archive. No cookies, no analytics, no remote assets.
+1. Open a new tab. Let the dark stage settle for two seconds; show the Welcome tour's network switches on a fresh profile and the cleaner single-column side dock with its Tools panel.
 2. Press `D`. Scroll the Discover rail, open a story brief, then the full reader; flip serif/sans and paper tone, then show Export HTML.
 3. Press `Esc`, then `3`. Start a 25-minute focus session.
 4. Press `M`. Blend rain, waves, and Deep Brown Noise; switch to Deep Work.
@@ -95,7 +102,8 @@ Prepare:
 - 3-5 gallery images,
 - a first comment with the story and limitations,
 - a demo GIF,
-- a clear "not on the Chrome Web Store yet" note.
+- a clear "not on the Chrome Web Store yet" note,
+- the install link at <https://devanimecx.github.io/cove/install/>.
 
 Product Hunt rewards polish and a real maker story. It does not guarantee traffic.
 
@@ -144,23 +152,27 @@ Use the same description everywhere. Do not pay for placement without disclosure
 ```text
 Show HN: Cove - a local-first new tab with an offline reader
 
-Cove is an open-source Manifest V3 new tab for Chrome/Firefox. It combines a
-small RSS newsroom (11 curated feeds + 3 keyless APIs), an offline article
-reader, a Pomodoro timer, tab triage, and a procedural Web Audio focus engine.
+Cove 1.0.0 "Horizon" (2027 Edition) is an open-source Manifest V3 new tab for
+Chrome/Firefox. It combines a small RSS newsroom (11 curated feeds + 3 keyless
+APIs), an offline article reader, a Pomodoro timer, tab triage, tab sessions,
+Quick Capture, Sidekick, Focus Review, a library with tags, and a procedural
+Web Audio focus engine with six textures.
 
 It has no account, no analytics, and no Cove server. Optional AI (Cove Mind) is off
 by default and only contacts an endpoint you configure; there is also a separate
-offline companion PWA (Cove Everywhere) for reading, capture, and notes. On the
-current `main` build (unreleased Horizon M8 after v0.1.3), the initial new-tab path
-is 139.3 KB gzipped (289.2 KB total runtime including the 41.6 KB Everywhere entry)
-against split CI budgets of 140 KB initial, 45 KB per surface and 320 KB total.
-Data lives in chrome.storage.local and IndexedDB. The privacy ledger lists every
-network destination.
+offline companion PWA (Cove Everywhere) for reading, capture, and notes. In the
+released v1.0.0 build, the initial new-tab path is 139.3 KB gzipped (289.2 KB total
+runtime including the 41.6 KB Everywhere entry) against split CI budgets of 140 KB
+initial, 45 KB per surface and 320 KB total. Data lives in chrome.storage.local and
+IndexedDB. The privacy ledger lists every network destination. The static site
+has no remote scripts, fonts, analytics, or cookies.
 
 Things it does not do: bypass paywalls, sync across devices, or prove anything
-medical with the audio. I would especially value feedback on feed extraction,
-the <all_urls> permission, and accessibility.
+medical with the audio. It is a manual install, not on extension stores yet.
+I would especially value feedback on feed extraction, the <all_urls> permission,
+and accessibility.
 
+Site and install: https://devanimecx.github.io/cove/install/
 Repo: https://github.com/DevAnimecx/cove
 ```
 
@@ -180,14 +192,16 @@ Happy to answer architecture questions or hear what would make it a daily driver
 ### Short post
 
 ```text
-Cove is out: a local-first new tab with a small RSS newsroom, offline reader,
-focus timer, and procedural sound. No account, no analytics, no Cove server.
-Current main build (unreleased Horizon M8 after v0.1.3): 139.3 KB initial new-tab
-path, 289.2 KB total runtime (including the 41.6 KB Everywhere PWA entry), gzipped.
+Cove 1.0.0 "Horizon" (2027 Edition) is out: a local-first new tab with a small RSS
+newsroom, offline reader, focus timer, and procedural sound. No account, no
+analytics, no Cove server. Released 2026-12-29: 139.3 KB initial new-tab path,
+289.2 KB total runtime (including the 41.6 KB Everywhere PWA entry), gzipped.
 Apache-2.0.
 
-Install: https://github.com/DevAnimecx/cove/releases
-Limits: no store listing yet, no sync, no paywall bypass; optional AI is off by default.
+Install: https://devanimecx.github.io/cove/install/
+Source: https://github.com/DevAnimecx/cove
+Limits: manual install only (no store listing yet), no sync, no paywall bypass;
+optional AI is off by default.
 ```
 
 ## Metrics that matter

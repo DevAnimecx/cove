@@ -7,7 +7,15 @@ Cove is a quiet product. The brand should feel like a well-made room: warm light
 - Written **Cove** in prose. Not COVE, not Cove™.
 - The wordmark is set in a humanist sans or the Editorial serif depending on context.
 - Product surfaces use **Cove Discover**, **Cove News**, **Cove Everywhere**, **Cove Mind**, **Smart Engine**, **Focus Sanctuary**, and **Sound Sanctuary** as proper names.
-- The repository is `cove`; the extension package is `cove-tab`. The landing site is planned in the separate `cove-landing` project and is not deployed; use the GitHub repository as the canonical public URL until it is.
+- The repository is `cove`; the extension package is `cove-tab`. The public website is built from `site/` by `scripts/build-site.mjs` into `site-dist/` and deployed to GitHub Pages at **<https://devanimecx.github.io/cove/>**. Do not point at `appcove.vercel.app` or a separate `cove-landing` project.
+
+## Release naming and 2027 Edition
+
+- Release title: **Cove 1.0.0 “Horizon” — 2027 Edition** (tag `v1.0.0`, released **2026-12-29**).
+- “2027 Edition” is a product edition label for the 1.0 release, its refreshed website, and its documentation. It is **not** a future release date; always pair it with the actual release date when precision matters.
+- Copyright line: `© 2026–2027 DevAnimecx & Cove Contributors`.
+- Canonical URLs: website `https://devanimecx.github.io/cove/`, repository `https://github.com/DevAnimecx/cove`, latest release `https://github.com/DevAnimecx/cove/releases/latest`.
+- Keep release copy honest about distribution: Cove 1.0.0 is a manual install and is not on the Chrome Web Store or Firefox Add-ons.
 
 ## Tagline
 
@@ -79,7 +87,9 @@ Write for a skeptical staff engineer and a tired reader at the same time. If a s
 | `assets/screenshots/focus.png` | Focus stage |
 | `assets/screenshots/sound-sanctuary.png` | Audio mixer |
 | `assets/screenshots/settings-studio.png` | Settings depth |
-| `assets/readme/social-preview-1280x640.png` | GitHub social preview |
+| `assets/readme/social-preview-1280x640.png` | GitHub social preview and website `og:image` (`/assets/img/social-preview.png`) |
+| `site/assets/site.css` + `site/assets/js/site.js` | 2027 Edition website design system, launch effects, and install wizard |
+| `assets/screenshots/*.png` (copied to `site-dist/assets/img/screenshots/`) | Website gallery and lightbox |
 
 Screenshots must be captured from the real build. Do not composite features that do not exist. Update them when the UI changes materially.
 
@@ -91,7 +101,7 @@ Short bio:
 
 Launch line:
 
-> A new tab should give you a place to think, not another feed to scroll. Cove is open source, local-first, and 139.3 KB gzipped on the initial new-tab path (289.2 KB total runtime).
+> A new tab should give you a place to think, not another feed to scroll. Cove 1.0.0 “Horizon” — 2027 Edition is open source, local-first, and 139.3 KB gzipped on the initial new-tab path (289.2 KB total runtime). Install it at https://devanimecx.github.io/cove/install/
 
 ## Licensing of brand assets
 
